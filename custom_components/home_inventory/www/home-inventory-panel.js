@@ -5883,7 +5883,7 @@ var ga = (e, t, n, r) => _`${n && B("receipt_import") ? _`<button
 async function va() {
 	let e = window.BarcodeDetector, t = e ? await e.getSupportedFormats() : [];
 	if (e && t.includes("ean_13")) return new e({ formats: _a.filter((e) => t.includes(e)) });
-	let [{ BarcodeDetector: n, prepareZXingModule: r }, { default: i }] = await Promise.all([import("./ponyfill-CP08CNLB.js"), import("./zxing_reader--v3emN_l.js")]);
+	let [{ BarcodeDetector: n, prepareZXingModule: r }, { default: i }] = await Promise.all([import("./ponyfill-DS2txCgL.js"), import("./zxing_reader-DuuN56kj.js")]);
 	return r({ overrides: { locateFile: (e, t) => e.endsWith(".wasm") ? i : t + e } }), new n({ formats: [..._a] });
 }
 var ya = class extends S {

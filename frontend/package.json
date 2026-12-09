@@ -21,11 +21,11 @@
     "zxing-wasm": "^3.1.8"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@techstark/opencv-js": "^5.0.0-release.1",
     "@tesseract.js-data/deu": "^1.0.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.1"
   }
 }

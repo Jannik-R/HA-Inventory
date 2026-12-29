@@ -10,3 +10,5 @@ gazetteer-matcher==1.2.0
 hassil==3.13.1
 PyTurboJPEG==2.6.1
 home-assistant-intents==2026.12.1
+# Not used here, but the HA test fixtures patch it and 10.x breaks them: the version of the HA release under test.
+habluetooth==7.1.2

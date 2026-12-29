@@ -261,7 +261,8 @@ Welche Lagerorte Gefrierorte sind, legst du unter *Einstellungen → Lagerorte* 
 - Eine Zeile antippen klappt sie auf. Ein Produkt zeigt seine Chargen (Datum, Lagerort, Packungen).
 - Das Eingabefeld filtert die Liste beim Tippen nach Name, Marke, Barcode, Kategorie und Lagerort.
   Steht der Schalter auf der **Lupe** (Suchen), öffnet <kbd>Enter</kbd> kein Fenster. So findest du ein Produkt auch mit dem
-  Scanner, um es zu bearbeiten, ohne etwas zu buchen.
+  Scanner, um es zu bearbeiten, ohne etwas zu buchen. Das geht auch mit den Vorrat-Etiketten: Ein Produktetikett zeigt
+  das Produkt mit allen Chargen, ein Lagerort-Etikett alles, was dort liegt.
 - **Alle Lagerorte** filtert nach einem Lagerort. **Auch Produkte ohne Bestand** zeigt leere Produkte,
   um sie zu bearbeiten oder zu löschen.
 - **Stift am Produkt**: Name, Marke, Barcode, Kategorie, Inhalt, Mindestanzahl und eigene Vorgaben
@@ -655,7 +656,7 @@ Etiketten drucken wie bei Einkochgläsern; ein Scan bucht eine Portion aus.
 
 Ein Etikett zeigt Produkt, Marke, Ablaufdatum und einen QR-Code der Charge. So weißt du bei jeder
 Packung, was drin ist und wie lange es hält, auch bei Umgefülltem, Eingefrorenem oder Eingekochtem
-ohne Aufdruck. Ein Scan des Etiketts bucht die Packung aus.
+ohne Aufdruck. Ein Scan des Etiketts bucht die Packung aus; auf der **Lupe** (Suchen) findet er nur das Produkt.
 
 - **Einrichten** (Admin): *Einstellungen > Geräte & Dienste > Home Inventory > Konfigurieren > Etikettendrucker*. Modell wählen,
   z. B. *Dymo LabelWriter 450*, dann unter **Drucker** die Adresse des USB-Druckservers oder den

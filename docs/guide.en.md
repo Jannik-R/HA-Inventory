@@ -260,7 +260,8 @@ Which locations are freezers is set under *Settings → Locations* with **Freeze
 - Tap a row to open it. A product shows its batches (date, location, packages).
 - The input field filters the list while you type: name, brand, barcode, category and location.
   With the switch on the **magnifier** (search), <kbd>Enter</kbd> opens no dialog, so you can find a product with the
-  scanner to edit it without booking anything.
+  scanner to edit it without booking anything. Home Inventory labels work too: a product label shows the product with
+  all its batches, a location label everything stored there.
 - **All locations** filters by location. **Also products without stock** also shows products with
   no stock, to edit or delete them.
 - **Pencil on a product**: name, brand, barcode, category, content, minimum packages and own
@@ -659,7 +660,7 @@ Print labels as for jars; scanning one books out one serving.
 
 A label shows product, brand, expiry date and a QR code of the batch, so every package says what is
 inside and how long it keeps, also repacked, frozen or home-canned food without a printed date.
-Scanning the label books the package out.
+Scanning the label books the package out; on the **magnifier** (search) it only finds the product.
 
 - **Setup** (admin): *Settings > Devices & services > Home Inventory > Configure > Label printer*. Choose the model, e.g.
   *Dymo LabelWriter 450*, then under **Printer (host, host:port or device path)** the address of the USB print server or the device

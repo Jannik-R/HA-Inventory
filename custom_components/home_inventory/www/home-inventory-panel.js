@@ -4155,16 +4155,21 @@ var Lr = class extends S {
 customElements.define("home-inventory-settings", Lr);
 // src/stock-data.ts
 function Rr(e, t, n, r = [], i) {
-	let a = t.trim(), o = (e) => W(e.join(" "), a), s = /* @__PURE__ */ new Map();
+	let a = t.trim(), o = (e) => W(e.join(" "), a), [, s, c, l] = /^PTRY:(?:L(\d+)$|(?:P(\d+)|(\d+)):)/i.exec(a) ?? [], u = (e, t) => c ? e === Number(c) : t === l, d = /* @__PURE__ */ new Map();
 	for (let t of e) {
-		if (n != null && t.location_id !== n || a && !o([
+		if (n != null && t.location_id !== n) continue;
+		if (s) {
+			if (t.location_id !== Number(s)) continue;
+		} else if (c || l) {
+			if (!u(t.product_id, t.ean)) continue;
+		} else if (a && !o([
 			t.name,
 			t.brand,
 			t.ean,
 			t.location,
 			...t.category_path
 		])) continue;
-		let e = s.get(t.product_id);
+		let e = d.get(t.product_id);
 		e || (e = {
 			id: t.product_id,
 			category_id: t.category_id,
@@ -4172,14 +4177,14 @@ function Rr(e, t, n, r = [], i) {
 			brand: t.brand,
 			packages: 0,
 			batches: []
-		}, s.set(t.product_id, e)), e.packages += t.packages, e.batches.push(t);
+		}, d.set(t.product_id, e)), e.packages += t.packages, e.batches.push(t);
 	}
-	if (n == null) for (let e of r) s.has(e.id) || a && !o([
+	if (n == null) for (let e of r) !d.has(e.id) && !s && (c || l ? u(e.id, e.ean) : !a || o([
 		e.name,
 		e.brand,
 		e.ean,
 		Ln(i?.categories, e.category_id)
-	]) || s.set(e.id, {
+	])) && d.set(e.id, {
 		id: e.id,
 		category_id: e.category_id,
 		name: e.name,
@@ -4187,9 +4192,9 @@ function Rr(e, t, n, r = [], i) {
 		packages: 0,
 		batches: []
 	});
-	let c = /* @__PURE__ */ new Map();
-	for (let e of s.values()) c.set(e.category_id, [...c.get(e.category_id) ?? [], e]);
-	return c;
+	let ee = /* @__PURE__ */ new Map();
+	for (let e of d.values()) ee.set(e.category_id, [...ee.get(e.category_id) ?? [], e]);
+	return ee;
 }
 var zr = (e) => Math.round((Date.parse(`${e}T00:00`) - Date.parse(`${j()}T00:00`)) / 864e5);
 function Br(e, t, n, r) {

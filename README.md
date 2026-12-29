@@ -21,7 +21,7 @@ Available:
 - Receipt import (*Import receipt*, needs an AI): document scan of a shopping receipt (live outline, corners, black and white), text recognition in the browser, the AI reads the items, you check product, packages and date per line in one dialog and book all in; remembers per store which product a receipt line is
 - Category tree (main category → category → Produktart, many seeded) with inherited defaults (unit, location, date type, expiry warning)
 - Batches with expiry date, counted per package, spread over multiple storage locations
-- Stock overview with search, take-out and batch correction; a whole storage location can be moved to another one in the settings (panel only, no service: it is a stock correction)
+- Stock overview with search (text, barcode or label scan), take-out and batch correction; a whole storage location can be moved to another one in the settings (panel only, no service: it is a stock correction)
 - Expiry overview with a temporary "expiring soon" threshold and recipe suggestions that use up what expires (recipes ranked by expiring ingredients, then by availability; marked in the recipe list); sensors for expired / expiring packages
 - Emergency stock (module *Emergency stock*): tab *Emergency stock* checks the stock against the BBK recommendation for ten days per person (persons from *Household servings*): one row per food group with target, stock and the days it lasts; categories are assigned to a group; sensor *Emergency supply* (days); see the [guide](docs/guide.en.md#5a-emergency-stock)
 - Labels (QR code of product + expiry date), printed on a label printer (Dymo LabelWriter 450 behind a USB print server or on USB at the HA host) or through the browser; scan a label to book out
@@ -109,7 +109,7 @@ The AI prompts (recipe import, receipt, product check) follow the database langu
 
 Each label shows a QR code (`PTRY:<EAN>:<date>`, or `PTRY:P<product id>:<date>` without EAN; canning
 labels contain the charge), product name, brand and expiry date. Scanning a label in *Stock* books
-out one package of that batch.
+out one package of that batch (in search mode it only finds the product).
 
 Choose *Label printer*. Step 1: the *Label printer model*. Step 2: the settings of that
 model, label size in mm and *Print labels when booking in*. Models:

@@ -24,10 +24,19 @@ export function groupStock(
 ): Map<number, Item[]> {
   const q = filter.trim();
   const hit = (parts: (string | null | undefined)[]) => includesCI(parts.join(" "), q);
+  // Label codes match the article, not the printed date/charge: opened, frozen or
+  // date-corrected batches no longer carry it.
+  const [, loc, pid, ean] = /^PTRY:(?:L(\d+)$|(?:P(\d+)|(\d+)):)/i.exec(q) ?? [];
+  const isItem = (id: number | undefined, code: string | null | undefined) =>
+    pid ? id === Number(pid) : code === ean;
   const items = new Map<number, Item>();
   for (const r of stock) {
     if (location != null && r.location_id !== location) continue;
-    if (q && !hit([r.name, r.brand, r.ean, r.location, ...r.category_path])) continue;
+    if (loc) {
+      if (r.location_id !== Number(loc)) continue;
+    } else if (pid || ean) {
+      if (!isItem(r.product_id, r.ean)) continue;
+    } else if (q && !hit([r.name, r.brand, r.ean, r.location, ...r.category_path])) continue;
     let item = items.get(r.product_id);
     if (!item) {
       item = {
@@ -47,7 +56,10 @@ export function groupStock(
     for (const p of products)
       if (
         !items.has(p.id!) &&
-        (!q || hit([p.name, p.brand, p.ean, categoryPath(md?.categories, p.category_id)]))
+        !loc &&
+        (pid || ean
+          ? isItem(p.id, p.ean)
+          : !q || hit([p.name, p.brand, p.ean, categoryPath(md?.categories, p.category_id)]))
       )
         items.set(p.id!, {
           id: p.id!,

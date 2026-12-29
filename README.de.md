@@ -1,6 +1,6 @@
 # Home Inventory (Vorrat) für Home Assistant
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration) [![Release](https://img.shields.io/github/v/release/Jannik-R/HA-Inventory)](https://github.com/Jannik-R/HA-Inventory/releases) [![CI](https://github.com/Jannik-R/HA-Inventory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jannik-R/HA-Inventory/actions/workflows/ci.yml) [![Lizenz: MIT](https://img.shields.io/github/license/Jannik-R/HA-Inventory)](LICENSE) [![Mindestversion Home Assistant 2026.11.0](https://img.shields.io/badge/Home%20Assistant-2026.11.0%2B-41BDF5.svg)](https://www.home-assistant.io/)
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration) [![Release](https://img.shields.io/github/v/release/Jannik-R/HA-Inventory)](https://github.com/Jannik-R/HA-Inventory/releases) [![CI](https://github.com/Jannik-R/HA-Inventory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jannik-R/HA-Inventory/actions/workflows/ci.yml) [![Lizenz: MIT](https://img.shields.io/github/license/Jannik-R/HA-Inventory)](LICENSE) [![Mindestversion Home Assistant](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FJannik-R%2FHA-Inventory%2Fmain%2Fhacs.json&query=%24.homeassistant&suffix=%2B&label=Home%20Assistant&color=41BDF5)](https://www.home-assistant.io/)
 
 *English: [README.md](README.md)*
 

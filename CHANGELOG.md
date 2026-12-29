@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.2 - 2026-12-30
+
+No database migration. Requires Home Assistant 2026.12.0 or newer.
+
+### Changed
+
+- Barcode scanner libraries updated (barcode-detector 3.2.6, zxing-wasm 3.1.9)
+
+### Fixed
+
+- The stock search (magnifier) finds products by the QR code on a label: a product label shows its product with all batches, a location label everything stored there
+
 ## 1.1.1 - 2026-11-13
 
 No database migration.

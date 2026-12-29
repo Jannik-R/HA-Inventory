@@ -21,7 +21,7 @@ Vorhanden:
 - Kassenbon-Import (*Kassenbon importieren*, braucht eine KI): Dokumentenscan des Bons (Live-Umriss, Ecken, Schwarz-Weiß), Texterkennung im Browser, die KI liest die Artikel, du prüfst Produkt, Packungen und Datum je Zeile in einem Dialog und buchst alles ein; merkt sich je Händler, welches Produkt zu einer Bonzeile gehört
 - Kategoriebaum (Hauptkategorie → Kategorie → Produktart, viele vorbelegt) mit geerbten Vorgaben (Einheit, Lagerort, Datumsart, Warnung vor Ablauf)
 - Chargen mit Ablaufdatum, gezählt in Packungen, verteilt auf mehrere Lagerorte
-- Bestandsübersicht mit Suche, Auslagern und Korrektur von Chargen; ein ganzer Lagerort lässt sich in den Einstellungen auf einen anderen umlagern (nur im Panel, kein Service: es ist eine Bestandskorrektur)
+- Bestandsübersicht mit Suche (Text, Barcode oder Etikett-Scan), Auslagern und Korrektur von Chargen; ein ganzer Lagerort lässt sich in den Einstellungen auf einen anderen umlagern (nur im Panel, kein Service: es ist eine Bestandskorrektur)
 - Ablaufübersicht mit vorübergehender Warnschwelle und Rezeptvorschlägen, die Ablaufendes aufbrauchen (Rezepte nach ablaufenden Zutaten, dann nach Vorrat sortiert; in der Rezeptliste markiert); Sensoren für abgelaufene und bald ablaufende Packungen
 - Notvorrat (Modul *Notvorrat*): Tab *Notvorrat* prüft den Bestand gegen die BBK-Empfehlung für zehn Tage je Person (Personen aus *Portionen im Haushalt*): eine Zeile je Lebensmittelgruppe mit Soll, Ist und den Tagen, die es reicht; Kategorien werden einer Gruppe zugeordnet; Sensor *Notvorrat* (Tage); siehe [Anleitung](docs/guide.de.md#5a-notvorrat)
 - Etiketten (QR-Code von Produkt und Ablaufdatum) auf einem Etikettendrucker (Dymo LabelWriter 450 hinter einem USB-Druckserver oder per USB am HA-Rechner) oder über den Browser; Etikett scannen bucht aus
@@ -109,7 +109,7 @@ Die KI-Prompts (Rezeptimport, Kassenbon, Produktprüfung) folgen der Sprache der
 
 Jedes Etikett zeigt einen QR-Code (`PTRY:<EAN>:<Datum>`, ohne EAN `PTRY:P<Produkt-ID>:<Datum>`;
 Einkochetiketten enthalten die Charge), Produktname, Marke und Ablaufdatum. Ein Scan im *Bestand*
-bucht eine Packung dieser Charge aus.
+bucht eine Packung dieser Charge aus (im Modus *Suchen* findet er nur das Produkt).
 
 *Etikettendrucker* wählen. Schritt 1: *Modell des Etikettendruckers*. Schritt 2: die Einstellungen
 des Modells, Etikettengröße in mm und ob beim Einbuchen gedruckt wird. Modelle:

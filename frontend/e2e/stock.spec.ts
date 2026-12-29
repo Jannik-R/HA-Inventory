@@ -45,6 +45,24 @@ test.afterAll(async ({ browser }) => {
   await page.close();
 });
 
+// First: uses the seeded stock (2 + 3 packages) before the next test books it out.
+test("search finds label codes (article, any date) and location codes", async ({ page }) => {
+  await openPage(page, "/home_inventory/stock", "Bestand");
+  const filter = page.getByTestId("code-input");
+  const product = page.getByTestId("stock-product");
+  for (const date of ["2099-12-31", "2000-01-01"]) {
+    await filter.fill(`PTRY:P${productId}:${date}`);
+    await filter.press("Enter");
+    await expect(page.getByTestId("booking-dialog")).toBeHidden();
+    await expect(product).toHaveCount(1);
+    await expect(product).toContainText(NAME);
+    await expect(product).toContainText("5 Pkg.");
+  }
+  await filter.fill(`PTRY:L${locationIds[0]}`);
+  await expect(product).toHaveCount(1);
+  await expect(product).toContainText("2 Pkg.");
+});
+
 test("overview groups by category, searches and filters by location", async ({ page }) => {
   await openPage(page, "/home_inventory/stock", "Bestand");
   const filter = page.getByTestId("code-input");

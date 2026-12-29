@@ -1,4 +1,4 @@
-import { a as e, i as t, n, r, t as i } from "./rolldown-runtime-DsPmjQRF.js";
+import { a as e, i as t, n, r, t as i } from "./rolldown-runtime-DUWeCmgb.js";
 // node_modules/regenerator-runtime/runtime.js
 var a = /* @__PURE__ */ i(((e, t) => {
 	var n = function(e) {
@@ -22,7 +22,41 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		}
 		function u(e, t, n, i) {
 			var a = t && t.prototype instanceof _ ? t : _, o = Object.create(a.prototype);
-			return r(o, "_invoke", { value: E(e, n, new A(i || [])) }), o;
+			return r(o, "_invoke", { value: function(e, t, n) {
+				var r = f;
+				return function(i, a) {
+					if (r === m) throw Error("Generator is already running");
+					if (r === h) {
+						if (i === "throw") throw a;
+						return j();
+					}
+					for (n.method = i, n.arg = a;;) {
+						var o = n.delegate;
+						if (o) {
+							var s = E(o, n);
+							if (s) {
+								if (s === g) continue;
+								return s;
+							}
+						}
+						if (n.method === "next") n.sent = n._sent = n.arg;
+						else if (n.method === "throw") {
+							if (r === f) throw r = h, n.arg;
+							n.dispatchException(n.arg);
+						} else n.method === "return" && n.abrupt("return", n.arg);
+						r = m;
+						var c = d(e, t, n);
+						if (c.type === "normal") {
+							if (r = n.done ? h : p, c.arg === g) continue;
+							return {
+								value: c.arg,
+								done: n.done
+							};
+						}
+						c.type === "throw" && (r = h, n.method = "throw", n.arg = c.arg);
+					}
+				};
+			}(e, n, new k(i || [])) }), o;
 		}
 		e.wrap = u;
 		function d(e, t, n) {
@@ -46,16 +80,9 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		l(b, o, function() {
 			return this;
 		});
-		var x = Object.getPrototypeOf, S = x && x(x(j([])));
+		var x = Object.getPrototypeOf, S = x && x(x(A([])));
 		S && S !== t && n.call(S, o) && (b = S);
 		var C = y.prototype = _.prototype = Object.create(b);
-		v.prototype = y, r(C, "constructor", {
-			value: y,
-			configurable: !0
-		}), r(y, "constructor", {
-			value: v,
-			configurable: !0
-		}), v.displayName = l(y, c, "GeneratorFunction");
 		function w(e) {
 			[
 				"next",
@@ -67,14 +94,6 @@ var a = /* @__PURE__ */ i(((e, t) => {
 				});
 			});
 		}
-		e.isGeneratorFunction = function(e) {
-			var t = typeof e == "function" && e.constructor;
-			return t ? t === v || (t.displayName || t.name) === "GeneratorFunction" : !1;
-		}, e.mark = function(e) {
-			return Object.setPrototypeOf ? Object.setPrototypeOf(e, y) : (e.__proto__ = y, l(e, c, "GeneratorFunction")), e.prototype = Object.create(C), e;
-		}, e.awrap = function(e) {
-			return { __await: e };
-		};
 		function T(e, t) {
 			function i(r, a, o, s) {
 				var c = d(e[r], e, a);
@@ -93,63 +112,18 @@ var a = /* @__PURE__ */ i(((e, t) => {
 				}
 			}
 			var a;
-			function o(e, n) {
+			r(this, "_invoke", { value: function(e, n) {
 				function r() {
 					return new t(function(t, r) {
 						i(e, n, t, r);
 					});
 				}
 				return a = a ? a.then(r, r) : r();
-			}
-			r(this, "_invoke", { value: o });
+			} });
 		}
-		w(T.prototype), l(T.prototype, s, function() {
-			return this;
-		}), e.AsyncIterator = T, e.async = function(t, n, r, i, a) {
-			a === void 0 && (a = Promise);
-			var o = new T(u(t, n, r, i), a);
-			return e.isGeneratorFunction(n) ? o : o.next().then(function(e) {
-				return e.done ? e.value : o.next();
-			});
-		};
-		function E(e, t, n) {
-			var r = f;
-			return function(i, a) {
-				if (r === m) throw Error("Generator is already running");
-				if (r === h) {
-					if (i === "throw") throw a;
-					return M();
-				}
-				for (n.method = i, n.arg = a;;) {
-					var o = n.delegate;
-					if (o) {
-						var s = D(o, n);
-						if (s) {
-							if (s === g) continue;
-							return s;
-						}
-					}
-					if (n.method === "next") n.sent = n._sent = n.arg;
-					else if (n.method === "throw") {
-						if (r === f) throw r = h, n.arg;
-						n.dispatchException(n.arg);
-					} else n.method === "return" && n.abrupt("return", n.arg);
-					r = m;
-					var c = d(e, t, n);
-					if (c.type === "normal") {
-						if (r = n.done ? h : p, c.arg === g) continue;
-						return {
-							value: c.arg,
-							done: n.done
-						};
-					}
-					c.type === "throw" && (r = h, n.method = "throw", n.arg = c.arg);
-				}
-			};
-		}
-		function D(e, t) {
+		function E(e, t) {
 			var n = t.method, r = e.iterator[n];
-			if (r === i) return t.delegate = null, n === "throw" && e.iterator.return && (t.method = "return", t.arg = i, D(e, t), t.method === "throw") || n !== "return" && (t.method = "throw", t.arg = /* @__PURE__ */ TypeError("The iterator does not provide a '" + n + "' method")), g;
+			if (r === i) return t.delegate = null, n === "throw" && e.iterator.return && (t.method = "return", t.arg = i, E(e, t), t.method === "throw") || n !== "return" && (t.method = "throw", t.arg = /* @__PURE__ */ TypeError("The iterator does not provide a '" + n + "' method")), g;
 			var a = d(r, e.iterator, t.arg);
 			if (a.type === "throw") return t.method = "throw", t.arg = a.arg, t.delegate = null, g;
 			var o = a.arg;
@@ -158,34 +132,18 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			else return o;
 			return t.delegate = null, g;
 		}
-		w(C), l(C, c, "Generator"), l(C, o, function() {
-			return this;
-		}), l(C, "toString", function() {
-			return "[object Generator]";
-		});
-		function O(e) {
+		function D(e) {
 			var t = { tryLoc: e[0] };
 			1 in e && (t.catchLoc = e[1]), 2 in e && (t.finallyLoc = e[2], t.afterLoc = e[3]), this.tryEntries.push(t);
 		}
-		function k(e) {
+		function O(e) {
 			var t = e.completion || {};
 			t.type = "normal", delete t.arg, e.completion = t;
 		}
-		function A(e) {
-			this.tryEntries = [{ tryLoc: "root" }], e.forEach(O, this), this.reset(!0);
+		function k(e) {
+			this.tryEntries = [{ tryLoc: "root" }], e.forEach(D, this), this.reset(!0);
 		}
-		e.keys = function(e) {
-			var t = Object(e), n = [];
-			for (var r in t) n.push(r);
-			return n.reverse(), function e() {
-				for (; n.length;) {
-					var r = n.pop();
-					if (r in t) return e.value = r, e.done = !1, e;
-				}
-				return e.done = !0, e;
-			};
-		};
-		function j(e) {
+		function A(e) {
 			if (e) {
 				var t = e[o];
 				if (t) return t.call(e);
@@ -198,19 +156,53 @@ var a = /* @__PURE__ */ i(((e, t) => {
 					return a.next = a;
 				}
 			}
-			return { next: M };
+			return { next: j };
 		}
-		e.values = j;
-		function M() {
+		function j() {
 			return {
 				value: i,
 				done: !0
 			};
 		}
-		return A.prototype = {
-			constructor: A,
+		return v.prototype = y, r(C, "constructor", {
+			value: y,
+			configurable: !0
+		}), r(y, "constructor", {
+			value: v,
+			configurable: !0
+		}), v.displayName = l(y, c, "GeneratorFunction"), e.isGeneratorFunction = function(e) {
+			var t = typeof e == "function" && e.constructor;
+			return t ? t === v || (t.displayName || t.name) === "GeneratorFunction" : !1;
+		}, e.mark = function(e) {
+			return Object.setPrototypeOf ? Object.setPrototypeOf(e, y) : (e.__proto__ = y, l(e, c, "GeneratorFunction")), e.prototype = Object.create(C), e;
+		}, e.awrap = function(e) {
+			return { __await: e };
+		}, w(T.prototype), l(T.prototype, s, function() {
+			return this;
+		}), e.AsyncIterator = T, e.async = function(t, n, r, i, a) {
+			a === void 0 && (a = Promise);
+			var o = new T(u(t, n, r, i), a);
+			return e.isGeneratorFunction(n) ? o : o.next().then(function(e) {
+				return e.done ? e.value : o.next();
+			});
+		}, w(C), l(C, c, "Generator"), l(C, o, function() {
+			return this;
+		}), l(C, "toString", function() {
+			return "[object Generator]";
+		}), e.keys = function(e) {
+			var t = Object(e), n = [];
+			for (var r in t) n.push(r);
+			return n.reverse(), function e() {
+				for (; n.length;) {
+					var r = n.pop();
+					if (r in t) return e.value = r, e.done = !1, e;
+				}
+				return e.done = !0, e;
+			};
+		}, e.values = A, k.prototype = {
+			constructor: k,
 			reset: function(e) {
-				if (this.prev = 0, this.next = 0, this.sent = this._sent = i, this.done = !1, this.delegate = null, this.method = "next", this.arg = i, this.tryEntries.forEach(k), !e) for (var t in this) t.charAt(0) === "t" && n.call(this, t) && !isNaN(+t.slice(1)) && (this[t] = i);
+				if (this.prev = 0, this.next = 0, this.sent = this._sent = i, this.done = !1, this.delegate = null, this.method = "next", this.arg = i, this.tryEntries.forEach(O), !e) for (var t in this) t.charAt(0) === "t" && n.call(this, t) && !isNaN(+t.slice(1)) && (this[t] = i);
 			},
 			stop: function() {
 				this.done = !0;
@@ -259,7 +251,7 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			finish: function(e) {
 				for (var t = this.tryEntries.length - 1; t >= 0; --t) {
 					var n = this.tryEntries[t];
-					if (n.finallyLoc === e) return this.complete(n.completion, n.afterLoc), k(n), g;
+					if (n.finallyLoc === e) return this.complete(n.completion, n.afterLoc), O(n), g;
 				}
 			},
 			catch: function(e) {
@@ -269,7 +261,7 @@ var a = /* @__PURE__ */ i(((e, t) => {
 						var r = n.completion;
 						if (r.type === "throw") {
 							var i = r.arg;
-							k(n);
+							O(n);
 						}
 						return i;
 					}
@@ -278,7 +270,7 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			},
 			delegateYield: function(e, t, n) {
 				return this.delegate = {
-					iterator: j(e),
+					iterator: A(e),
 					resultName: t,
 					nextLoc: n
 				}, this.method === "next" && (this.arg = i), g;
@@ -290,9 +282,13 @@ var a = /* @__PURE__ */ i(((e, t) => {
 	} catch {
 		typeof globalThis == "object" ? globalThis.regeneratorRuntime = n : Function("r", "regeneratorRuntime = r")(n);
 	}
-})), o = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/utils/getId.js
+o = /* @__PURE__ */ i(((e, t) => {
 	t.exports = (e, t) => `${e}-${t}-${Math.random().toString(16).slice(3, 8)}`;
-})), s = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/createJob.js
+s = /* @__PURE__ */ i(((e, t) => {
 	var n = o(), r = 0;
 	t.exports = ({ id: e, action: t, payload: i = {} }) => {
 		let a = e;
@@ -302,12 +298,16 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			payload: i
 		};
 	};
-})), c = /* @__PURE__ */ i(((e, t, n) => {
+})), 
+// node_modules/tesseract.js/src/utils/log.js
+c = /* @__PURE__ */ i(((e, t, n) => {
 	var r = !1;
 	e.logging = r, e.setLogging = (e) => {
 		r = e;
 	}, e.log = (...e) => r ? console.log.apply(n, e) : null;
-})), l = /* @__PURE__ */ i(((e, t, n) => {
+})), 
+// node_modules/tesseract.js/src/createScheduler.js
+l = /* @__PURE__ */ i(((e, t, n) => {
 	var r = s(), { log: i } = c(), a = o(), l = 0;
 	t.exports = () => {
 		let e = a("Scheduler", l), t = {}, o = {}, s = [];
@@ -320,27 +320,27 @@ var a = /* @__PURE__ */ i(((e, t) => {
 					break;
 				}
 			}
-		}, f = (t, a) => new Promise((c, l) => {
-			let u = r({
-				action: t,
-				payload: a
-			});
-			s.push(async (e) => {
-				s.shift(), o[e.id] = u;
-				try {
-					c(await e[t].apply(n, [...a, u.id]));
-				} catch (e) {
-					l(e);
-				} finally {
-					delete o[e.id], d();
-				}
-			}), i(`[${e}]: Add ${u.id} to JobQueue`), i(`[${e}]: JobQueue length=${s.length}`), d();
-		});
+		};
 		return {
 			addWorker: (n) => (t[n.id] = n, i(`[${e}]: Add ${n.id}`), i(`[${e}]: Number of workers=${u()}`), d(), n.id),
-			addJob: async (t, ...n) => {
+			addJob: async (t, ...a) => {
 				if (u() === 0) throw Error(`[${e}]: You need to have at least one worker before adding jobs`);
-				return f(t, n);
+				return ((t, a) => new Promise((c, l) => {
+					let u = r({
+						action: t,
+						payload: a
+					});
+					s.push(async (e) => {
+						s.shift(), o[e.id] = u;
+						try {
+							c(await e[t].apply(n, [...a, u.id]));
+						} catch (e) {
+							l(e);
+						} finally {
+							delete o[e.id], d();
+						}
+					}), i(`[${e}]: Add ${u.id} to JobQueue`), i(`[${e}]: JobQueue length=${s.length}`), d();
+				}))(t, a);
 			},
 			terminate: async () => {
 				Object.keys(t).forEach(async (e) => {
@@ -351,12 +351,16 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			getNumWorkers: u
 		};
 	};
-})), u = /* @__PURE__ */ i(((e, n) => {
+})), 
+// node_modules/tesseract.js/src/utils/getEnvironment.js
+u = /* @__PURE__ */ i(((e, n) => {
 	n.exports = (e) => {
 		let n = {};
 		return typeof WorkerGlobalScope < "u" ? n.type = "webworker" : typeof document == "object" ? n.type = "browser" : typeof process == "object" && typeof t == "function" && (n.type = "node"), e === void 0 ? n : n[e];
 	};
-})), d = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/utils/resolvePaths.js
+d = /* @__PURE__ */ i(((e, t) => {
 	var n = u()("type") === "browser" ? (e) => new URL(e, window.location.href).href : (e) => e;
 	t.exports = (e) => {
 		let t = { ...e };
@@ -368,14 +372,18 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			e[r] && (t[r] = n(t[r]));
 		}), t;
 	};
-})), f = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/constants/OEM.js
+f = /* @__PURE__ */ i(((e, t) => {
 	t.exports = {
 		TESSERACT_ONLY: 0,
 		LSTM_ONLY: 1,
 		TESSERACT_LSTM_COMBINED: 2,
 		DEFAULT: 3
 	};
-})), p = /* @__PURE__ */ r({
+})), 
+// node_modules/tesseract.js/package.json
+p = /* @__PURE__ */ r({
 	author: () => "",
 	browser: () => C,
 	bugs: () => A,
@@ -398,7 +406,7 @@ var a = /* @__PURE__ */ i(((e, t) => {
 	unpkg: () => b,
 	version: () => h
 }), m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, A, j, M, N, P = n((() => {
-	m = "tesseract.js", h = "7.0.0", g = "Pure Javascript Multilingual OCR", _ = "src/index.js", v = "commonjs", y = "src/index.d.ts", b = "dist/tesseract.min.js", x = "dist/tesseract.min.js", S = {
+	m = "tesseract.js", h = "7.0.0", g = "Pure Javascript Multilingual OCR", _ = "src/index.js", v = "commonjs", y = "src/index.d.ts", x = b = "dist/tesseract.min.js", S = {
 		start: "node scripts/server.js",
 		build: "rimraf dist && webpack --config scripts/webpack.config.prod.js && rollup -c scripts/rollup.esm.mjs",
 		"profile:tesseract": "webpack-bundle-analyzer dist/tesseract-stats.json",
@@ -481,18 +489,24 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		homepage: j,
 		collective: M
 	};
-})), F = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/constants/defaultOptions.js
+F = /* @__PURE__ */ i(((e, t) => {
 	t.exports = {
 		workerBlobURL: !0,
 		logger: () => {}
 	};
-})), I = /* @__PURE__ */ i(((t, n) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/defaultOptions.js
+I = /* @__PURE__ */ i(((t, n) => {
 	var r = (P(), e(p).default).version;
 	n.exports = {
 		...F(),
 		workerPath: `https://cdn.jsdelivr.net/npm/tesseract.js@v${r}/dist/worker.min.js`
 	};
-})), L = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/spawnWorker.js
+L = /* @__PURE__ */ i(((e, t) => {
 	t.exports = ({ workerPath: e, workerBlobURL: t }) => {
 		let n;
 		if (Blob && URL && t) {
@@ -501,21 +515,29 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		} else n = new Worker(e);
 		return n;
 	};
-})), R = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/terminateWorker.js
+R = /* @__PURE__ */ i(((e, t) => {
 	t.exports = (e) => {
 		e.terminate();
 	};
-})), z = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/onMessage.js
+z = /* @__PURE__ */ i(((e, t) => {
 	t.exports = (e, t) => {
 		e.onmessage = ({ data: e }) => {
 			t(e);
 		};
 	};
-})), B = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/send.js
+B = /* @__PURE__ */ i(((e, t) => {
 	t.exports = async (e, t) => {
 		e.postMessage(t);
 	};
-})), V = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/loadImage.js
+V = /* @__PURE__ */ i(((e, t) => {
 	var n = (e) => new Promise((t, n) => {
 		let r = new FileReader();
 		r.onload = () => {
@@ -532,7 +554,9 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		})) : typeof OffscreenCanvas < "u" && e instanceof OffscreenCanvas ? t = await n(await e.convertToBlob()) : (e instanceof File || e instanceof Blob) && (t = await n(e)), new Uint8Array(t));
 	};
 	t.exports = r;
-})), H = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/worker/browser/index.js
+H = /* @__PURE__ */ i(((e, t) => {
 	t.exports = {
 		defaultOptions: I(),
 		spawnWorker: L(),
@@ -541,7 +565,9 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		send: B(),
 		loadImage: V()
 	};
-})), U = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/createWorker.js
+U = /* @__PURE__ */ i(((e, t) => {
 	var n = d(), r = s(), { log: i } = c(), a = o(), l = f(), { defaultOptions: u, spawnWorker: p, terminateWorker: m, onMessage: h, loadImage: g, send: _ } = H(), v = 0;
 	t.exports = async (e = "eng", t = l.LSTM_ONLY, o = {}, s = {}) => {
 		let c = a("Worker", v), { logger: d, errorHandler: f, ...y } = n({
@@ -565,43 +591,35 @@ var a = /* @__PURE__ */ i(((e, t) => {
 				action: t,
 				payload: n
 			});
-		}), j = () => console.warn("`load` is depreciated and should be removed from code (workers now come pre-loaded)"), M = (e) => A(r({
-			id: e,
-			action: "load",
-			payload: { options: {
-				lstmOnly: w,
-				corePath: y.corePath,
-				logging: y.logging
-			} }
-		})), N = (e, t, n) => A(r({
+		}), j = () => console.warn("`load` is depreciated and should be removed from code (workers now come pre-loaded)"), M = (e, t, n) => A(r({
 			id: n,
 			action: "FS",
 			payload: {
 				method: "writeFile",
 				args: [e, t]
 			}
-		})), P = (e, t) => A(r({
+		})), N = (e, t) => A(r({
 			id: t,
 			action: "FS",
 			payload: {
 				method: "readFile",
 				args: [e, { encoding: "utf8" }]
 			}
-		})), F = (e, t) => A(r({
+		})), P = (e, t) => A(r({
 			id: t,
 			action: "FS",
 			payload: {
 				method: "unlink",
 				args: [e]
 			}
-		})), I = (e, t, n) => A(r({
+		})), F = (e, t, n) => A(r({
 			id: n,
 			action: "FS",
 			payload: {
 				method: e,
 				args: t
 			}
-		})), L = (e, t) => A(r({
+		})), I = (e, t) => A(r({
 			id: t,
 			action: "loadLanguage",
 			payload: {
@@ -615,7 +633,7 @@ var a = /* @__PURE__ */ i(((e, t) => {
 					lstmOnly: [l.DEFAULT, l.LSTM_ONLY].includes(S) && !y.legacyLang
 				}
 			}
-		})), R = (e, t, n, i) => A(r({
+		})), L = (e, t, n, i) => A(r({
 			id: i,
 			action: "initialize",
 			payload: {
@@ -623,19 +641,19 @@ var a = /* @__PURE__ */ i(((e, t) => {
 				oem: t,
 				config: n
 			}
-		})), z = (e = "eng", t, n, r) => {
+		})), R = (e = "eng", t, n, r) => {
 			if (w && [l.TESSERACT_ONLY, l.TESSERACT_LSTM_COMBINED].includes(t)) throw Error("Legacy model requested but code missing.");
 			let i = t || S;
 			S = i;
 			let a = n || C;
 			C = a;
 			let o = (typeof e == "string" ? e.split("+") : e).filter((e) => !x.includes(e));
-			return x.push(...o), o.length > 0 ? L(o, r).then(() => R(e, i, a, r)) : R(e, i, a, r);
-		}, B = (e = {}, t) => A(r({
+			return x.push(...o), o.length > 0 ? I(o, r).then(() => L(e, i, a, r)) : L(e, i, a, r);
+		}, z = (e = {}, t) => A(r({
 			id: t,
 			action: "setParameters",
 			payload: { params: e }
-		})), V = async (e, t = {}, n = { text: !0 }, i) => A(r({
+		})), B = async (e, t = {}, n = { text: !0 }, i) => A(r({
 			id: i,
 			action: "recognize",
 			payload: {
@@ -643,14 +661,14 @@ var a = /* @__PURE__ */ i(((e, t) => {
 				options: t,
 				output: n
 			}
-		})), H = async (e, t) => {
+		})), V = async (e, t) => {
 			if (w) throw Error("`worker.detect` requires Legacy model, which was not loaded.");
 			return A(r({
 				id: t,
 				action: "detect",
 				payload: { image: await g(e) }
 			}));
-		}, U = async () => (k !== null && (m(k), k = null), Promise.resolve());
+		}, H = async () => (k !== null && (m(k), k = null), Promise.resolve());
 		h(k, ({ workerId: e, jobId: t, status: n, action: r, data: a }) => {
 			let o = `${r}-${t}`;
 			if (n === "resolve") i(`[${e}]: Complete ${t}`), b[o].resolve({
@@ -665,23 +683,33 @@ var a = /* @__PURE__ */ i(((e, t) => {
 				userJobId: t
 			});
 		});
-		let W = {
+		let U = {
 			id: c,
 			worker: k,
 			load: j,
-			writeText: N,
-			readText: P,
-			removeFile: F,
-			FS: I,
-			reinitialize: z,
-			setParameters: B,
-			recognize: V,
-			detect: H,
-			terminate: U
+			writeText: M,
+			readText: N,
+			removeFile: P,
+			FS: F,
+			reinitialize: R,
+			setParameters: z,
+			recognize: B,
+			detect: V,
+			terminate: H
 		};
-		return M().then(() => L(e)).then(() => R(e, t, s)).then(() => E(W)).catch(() => {}), D;
+		return ((e) => A(r({
+			id: e,
+			action: "load",
+			payload: { options: {
+				lstmOnly: w,
+				corePath: y.corePath,
+				logging: y.logging
+			} }
+		})))().then(() => I(e)).then(() => L(e, t, s)).then(() => E(U)).catch(() => {}), D;
 	};
-})), W = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/Tesseract.js
+W = /* @__PURE__ */ i(((e, t) => {
 	var n = U();
 	t.exports = {
 		recognize: async (e, t, r) => {
@@ -697,7 +725,9 @@ var a = /* @__PURE__ */ i(((e, t) => {
 			});
 		}
 	};
-})), G = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/constants/languages.js
+G = /* @__PURE__ */ i(((e, t) => {
 	t.exports = {
 		AFR: "afr",
 		AMH: "amh",
@@ -802,7 +832,9 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		VIE: "vie",
 		YID: "yid"
 	};
-})), K = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/constants/PSM.js
+K = /* @__PURE__ */ i(((e, t) => {
 	t.exports = {
 		OSD_ONLY: "0",
 		AUTO_OSD: "1",
@@ -819,7 +851,9 @@ var a = /* @__PURE__ */ i(((e, t) => {
 		SPARSE_TEXT_OSD: "12",
 		RAW_LINE: "13"
 	};
-})), q = /* @__PURE__ */ i(((e, t) => {
+})), 
+// node_modules/tesseract.js/src/index.js
+q = /* @__PURE__ */ i(((e, t) => {
 	a();
 	var n = l(), r = U(), i = W(), o = G(), s = f(), u = K(), { setLogging: d } = c();
 	t.exports = {

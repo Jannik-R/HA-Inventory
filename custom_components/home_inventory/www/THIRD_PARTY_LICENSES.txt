@@ -273,7 +273,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-barcode-detector 3.2.5 (MIT)
+barcode-detector 3.2.6 (MIT)
 
 MIT License
 
@@ -836,7 +836,7 @@ Apache License
 
 ------------------------------------------------------------------------
 
-zxing-wasm 3.1.8 (MIT)
+zxing-wasm 3.1.9 (MIT)
 
 MIT License
 

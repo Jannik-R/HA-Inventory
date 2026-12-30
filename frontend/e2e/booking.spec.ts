@@ -163,3 +163,14 @@ test("book a new product in and out again", async ({ page, printCalls }) => {
   await page.getByTestId("confirm-ok").click();
   await expect(product).toHaveCount(0);
 });
+
+test("a medicine code presets the expiry date; nothing is booked", async ({ page }) => {
+  await openPage(page, "/home_inventory/in", "Bestand");
+  const code = page.getByTestId("code-input");
+  await code.fill("(01)04150123456782(17)301231(10)E2E");
+  await code.press("Enter");
+  await expect(page.getByTestId("expires")).toHaveValue("2030-12-31");
+  await expect(code).toHaveValue("12345678");
+  await page.getByTestId("cancel").click();
+  await expect(page.getByTestId("booking-dialog")).toBeHidden();
+});

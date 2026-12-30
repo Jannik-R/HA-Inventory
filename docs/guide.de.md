@@ -95,6 +95,8 @@ flowchart LR
    - **Kamera** antippen und den Barcode vor die Handykamera halten.
    - Einen Namen tippen und <kbd>Enter</kbd> drücken.
 
+   Bei Medikamenten lesen Kamera und Scanner den PZN-Strichcode (Code 39) und den quadratischen Data-Matrix-Code der Packung. Der Data-Matrix-Code enthält meist das Ablaufdatum; beim Einbuchen füllt Vorrat es ins Datumsfeld (nur Monat: der letzte Tag des Monats). Der PZN-Strichcode hat kein Datum. Manche Handscanner übertragen den Data-Matrix-Code ohne Trennzeichen; dann kann das Datum fehlen.
+
    Es öffnet sich ein Fenster: bei einem Namen erst die Treffer zur Auswahl, dann das Formular.
    **Abbrechen**, <kbd>Esc</kbd> oder ein Tipp daneben schließen es. Hast du schon etwas eingegeben, fragt
    Vorrat vorher nach.
@@ -804,6 +806,8 @@ Der Kamerascan braucht HTTPS (oder `localhost`) und die Kamera-Berechtigung im B
 <summary><b>Der Barcode ist unbekannt.</b></summary>
 
 Nicht jedes Produkt steht bei Open Food Facts. Lege es mit **Neues Produkt** an; beim nächsten Scan kennt Vorrat es.
+
+Ein Medikament (PZN) fragt Vorrat nicht bei Open Food Facts ab. Tippe seinen Namen einmal ein und lege das Produkt mit **Neues Produkt** an; danach erkennt der Scan es.
 
 </details>
 

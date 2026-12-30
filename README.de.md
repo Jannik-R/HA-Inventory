@@ -16,7 +16,7 @@ markenunabhängige Einkaufsliste aus Mindestmengen bekommen.
 
 Vorhanden:
 
-- Einbuchen per EAN-Barcode (USB-/Bluetooth-Scanner oder Handykamera) oder Name; Produktdaten von Open Food Facts, bei Non-Food von Open Beauty Facts, Open Pet Food Facts und Open Products Facts
+- Einbuchen per EAN-Barcode (USB-/Bluetooth-Scanner oder Handykamera) oder Name; Produktdaten von Open Food Facts, bei Non-Food von Open Beauty Facts, Open Pet Food Facts und Open Products Facts; Medikamentenpackungen per PZN-Barcode (Code 39) oder Data-Matrix-Code (der Data-Matrix-Code enthält meist das Ablaufdatum, das beim Einbuchen ins Datumsfeld übernommen wird)
 - Ablaufdatum per Live-Scan beim Einbuchen: der Knopf „Ablaufdatum scannen“ neben dem Datumsfeld liest das aufgedruckte Datum auf deinem Gerät; nichts verlässt Home Assistant; klappt nur eingeschränkt gut (klarer Druck gut, Punktmatrix-Druck, Prägung und glänzende Folie oft nicht)
 - Kassenbon-Import (*Kassenbon importieren*, braucht eine KI): Dokumentenscan des Bons (Live-Umriss, Ecken, Schwarz-Weiß), Texterkennung im Browser, die KI liest die Artikel, du prüfst Produkt, Packungen und Datum je Zeile in einem Dialog und buchst alles ein; merkt sich je Händler, welches Produkt zu einer Bonzeile gehört
 - Kategoriebaum (Hauptkategorie → Kategorie → Produktart, viele vorbelegt) mit geerbten Vorgaben (Einheit, Lagerort, Datumsart, Warnung vor Ablauf)
@@ -249,7 +249,7 @@ schickt nichts.
 
 | Dienst (Schalter) | Was geht an wen | Wann | Standard |
 |---|---|---|---|
-| *Produkte in Open Food Facts nachschlagen* | Barcode oder Suchtext an openfoodfacts.org (und die Schwester-Datenbanken) | unbekannter Barcode beim Einbuchen, *Online suchen*; der Admin-Knopf *Allergene von Open Food Facts nachladen* sendet die Barcodes der Produkte ohne Allergenangaben, etwa einen pro Sekunde | an |
+| *Produkte in Open Food Facts nachschlagen* | Barcode oder Suchtext an openfoodfacts.org (und die Schwester-Datenbanken); eine gescannte PZN wird nicht nachgeschlagen | unbekannter Barcode beim Einbuchen (acht Ziffern, die du ohne führendes Minus von Hand tippst, gelten als EAN-8), *Online suchen*; der Admin-Knopf *Allergene von Open Food Facts nachladen* sendet die Barcodes der Produkte ohne Allergenangaben (keine aus Non-Food-Kategorien wie der Hausapotheke), etwa einen pro Sekunde | an |
 | *Rezeptbilder anzeigen* | beim Speichern eines Rezepts lädt Home Assistant sein Bild einmal von der Website, von der das Rezept importiert wurde; dieser Server sieht also die IP-Adresse deines Home Assistant und welches Bild; das Bild wird in Home Assistant gespeichert | gespeichertes Rezept mit Bild (ältere Rezepte: wenn die Rezeptliste erstmals lädt) | an |
 | *Rezepte aus Links importieren* | eine Anfrage nach der verlinkten Seite an diese Website (von Home Assistant aus) | *Importieren* mit Link | an |
 | *KI prüft Rezeptimporte* | Rezept, Baum der Lebensmittel-Kategorien und Einheiten an die gewählte KI | jeder Rezeptimport | an (mit KI) |

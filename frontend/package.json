@@ -10,7 +10,7 @@
     "typecheck:e2e": "tsc --noEmit -p tsconfig.e2e.json",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:unit": "node scripts/check-expiry-parse.mjs",
+    "test:unit": "node scripts/check-expiry-parse.mjs && node scripts/check-pzn.mjs",
     "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {

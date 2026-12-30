@@ -35,7 +35,7 @@ from .codes import (
     recipe_by_name,
     shop_recipe_by_name,
 )
-from .common import InventoryError, check_ean
+from .common import InventoryError, check_ean, from_pzn
 from .cooked import cooked_by_name, cooked_proposal
 from .cooked_book import book_cooked, undo_cooked
 from .corrections import correct, edit_stock, move, put_back
@@ -150,6 +150,7 @@ __all__ = [
     "force_delete",
     "freeze",
     "freeze_scan",
+    "from_pzn",
     "frozen_by_code",
     "history",
     "import_csv",

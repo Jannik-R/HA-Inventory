@@ -146,7 +146,10 @@ async def _get(hass: HomeAssistant, path: str, params: dict, base: str = BASE) -
 
 
 async def async_lookup(hass: HomeAssistant, db: Database, ean: str) -> dict | None:
-    """Local product by EAN, else an OFF-based draft (not saved), else None."""
+    """Local product by EAN, else an OFF-based draft (not saved), else None.
+    A PZN ("-" + 8 digits): local only, medicine is never looked up in OFF."""
+    if (pzn := inventory.from_pzn(ean)) != ean.strip():
+        return await db.run(inventory.find_ean, pzn)
     if not (ean := inventory.check_ean(ean)):  # also keeps the URL path safe
         raise InventoryError("invalid_ean")
     if local := await db.run(inventory.find_ean, ean):

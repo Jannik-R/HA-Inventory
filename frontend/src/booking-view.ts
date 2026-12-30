@@ -29,6 +29,7 @@ import type { Booked, HomeInventoryBookingForm } from "./booking-form";
 import { modeSwitch, modesStyles, type Mode } from "./booking-modes";
 import { openPackage, type Opened, freezeScan } from "./api-open";
 import { afterLine, openWith, frozenWith, scanCode } from "./booking-after";
+import { parsePack, type Pack } from "./pzn";
 
 export type { Mode };
 
@@ -71,6 +72,8 @@ export class HomeInventoryBooking extends LitElement {
   declare busy: boolean;
   /** A scanned location label: the location of the following bookings (until another one). */
   declare at?: Location;
+  /** The scanned medicine pack; kept until the next code, so a second Enter still means its PZN. */
+  private pack?: Pack;
 
   private md?: MasterData;
   /** Latest request; slower older answers (and answers after a reset) are dropped. */
@@ -93,6 +96,7 @@ export class HomeInventoryBooking extends LitElement {
     this.product = undefined;
     this.stock = undefined;
     this.error = "";
+    this.pack = undefined;
   }
 
   private started = false;
@@ -174,7 +178,10 @@ export class HomeInventoryBooking extends LitElement {
   };
 
   private async find() {
-    const q = this.query.trim();
+    let q = this.query.trim();
+    const pack = parsePack(q) ?? (this.pack?.pzn === q ? this.pack : undefined);
+    if (pack) this.query = q = pack.pzn; // also filters the list
+    this.pack = pack;
     if (!q || !this.hass || this.mode === "search") return;
     const hass = this.hass;
     const id = ++this.seq;
@@ -184,7 +191,7 @@ export class HomeInventoryBooking extends LitElement {
     this.online = false;
     if (await scanCode(this, hass, q)) return;
     if (EAN.test(q)) {
-      const res = await this.run(() => lookup(hass, q));
+      const res = await this.run(() => lookup(hass, pack ? `-${q}` : q)); // "-": a PZN
       if (!res || id !== this.seq) return;
       if (res.product) return this.choose(res.product);
       if (this.mode !== "in") return void (this.error = t("book.unknown"));
@@ -293,6 +300,7 @@ export class HomeInventoryBooking extends LitElement {
       .md=${this.md}
       .stock=${this.stock}
       .at=${this.at?.id}
+      .scanned=${this.mode === "in" ? this.pack?.expires_on : undefined}
       .busy=${this.busy}
       .run=${this.run}
       @booked=${this.booked}

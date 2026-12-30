@@ -16,6 +16,7 @@ import {
 } from "./api";
 import { stocktakeApply, stocktakeScan, type StocktakeScan } from "./api-stocktake";
 import { isLocationCode, scannedLocation } from "./location-scan";
+import { parsePack } from "./pzn";
 import "./booking-scan";
 import type { HomeInventoryBookingScan } from "./booking-scan";
 
@@ -113,13 +114,26 @@ export class HomeInventoryStocktake extends LitElement {
   private addExtra(
     p: { product_id: number; name: string; shelf_date?: string | null },
     delta: number,
+    date?: string,
   ) {
-    const i = this.extra.findIndex((e) => e.product_id === p.product_id);
+    // the row itself (its buttons), else the product's row; a scanned date needs a row with that date
+    const own = this.extra.findIndex((e) => e === p);
+    const i =
+      own >= 0
+        ? own
+        : this.extra.findIndex(
+            (e) => e.product_id === p.product_id && (!date || e.expires_on === date),
+          );
     if (i < 0) {
       if (delta > 0)
         this.extra = [
           ...this.extra,
-          { product_id: p.product_id, name: p.name, packages: 1, expires_on: p.shelf_date ?? "" },
+          {
+            product_id: p.product_id,
+            name: p.name,
+            packages: 1,
+            expires_on: date ?? p.shelf_date ?? "",
+          },
         ];
       return;
     }
@@ -140,11 +154,12 @@ export class HomeInventoryStocktake extends LitElement {
         if (at) return void this.choose(at.id); // a location label switches the location
         return void (this.error = t("location_label.unknown"));
       }
-      const s = await stocktakeScan(this.hass!, this.location, code.trim());
+      const pack = parsePack(code);
+      const s = await stocktakeScan(this.hass!, this.location, pack?.pzn ?? code.trim());
       const here = s.batches.filter((b) => this.rows.some((r) => r.batch_id === b.batch_id));
       if (here.length === 1) this.count(here[0].batch_id, 1);
       else if (here.length > 1) this.pick = { ...s, batches: here };
-      else this.addExtra(s, 1);
+      else this.addExtra(s, 1, pack?.expires_on);
       this.query = "";
     } catch (err) {
       this.error = await errorMessage(this.hass!, err);

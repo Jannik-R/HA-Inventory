@@ -201,6 +201,10 @@ async def test_async_lookup(hass: HomeAssistant, aioclient_mock, tmp_path) -> No
     calls = aioclient_mock.call_count
     assert (await off.async_lookup(hass, database, "8076800195057"))["id"]
     assert aioclient_mock.call_count == calls  # local hit, no request
+    await database.run(inv.add_product, {**draft, "name": "Ibu", "ean": "12345678"})
+    assert (await off.async_lookup(hass, database, "-12345678"))["name"] == "Ibu"
+    assert await off.async_lookup(hass, database, "-40400000") is None
+    assert aioclient_mock.call_count == calls  # a PZN is never sent out
     with patch.object(off, "external_on", return_value=False):
         assert await off.async_lookup(hass, database, "40400000") is None
         assert await off.async_search(hass, "Spaghetti") == []

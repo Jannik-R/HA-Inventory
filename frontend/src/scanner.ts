@@ -4,8 +4,11 @@ import type { BarcodeDetector as Detector } from "barcode-detector/ponyfill";
 import { t } from "./i18n";
 import { backdropClick } from "./ui";
 import { formStyles } from "./styles";
+import { parsePack } from "./pzn";
 
-const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code"] as const; // QR: our labels (PTRY:<key>:<date>)
+const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e", "qr_code", "code_39", "data_matrix"] as const; // QR: our labels (PTRY:<key>:<date>)
+// Packs carry other codes of these kinds: only medicine codes count (zxing names a PZN "pzn").
+const PACK_ONLY = /^(code_|pzn|data_matrix)/;
 
 /** Native BarcodeDetector if it reads EAN, else the zxing-wasm polyfill (loaded on first use). */
 async function createDetector(): Promise<Detector> {
@@ -52,7 +55,9 @@ export class HomeInventoryScanner extends LitElement {
     // Each step has its own message: permission/camera problems differ from a detector load failure.
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
     } catch {
       this.error = t("scan.no_camera");
       return;
@@ -79,7 +84,11 @@ export class HomeInventoryScanner extends LitElement {
     const tick = async () => {
       let hit;
       try {
-        [hit] = await detector.detect(video);
+        const hits = await detector.detect(video);
+        // The Data Matrix first: it also carries the expiry date.
+        hit =
+          hits.find((h) => h.format === "data_matrix" && parsePack(h.rawValue)) ??
+          hits.find((h) => !PACK_ONLY.test(h.format) || parsePack(h.rawValue));
       } catch {
         this.stop();
         this.error = t("scan.detector"); // a failing detector never recovers: say so instead of looping

@@ -167,6 +167,9 @@ async def test_services(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     again = await call(hass, "book_in", code=EAN, expires_on="", location="")
     assert again["batch_id"] == res["batch_id"]
     assert res["name"] == "Spaghetti"
+    await entry.runtime_data.run(partial(product, "Ibu", ean="12345678"))
+    pzn = await call(hass, "book_in", code="-12345678", location="Kühlschrank")
+    assert pzn["name"] == "Ibu"
     assert len((await call(hass, "book_out", code=EAN))["taken"]) == 1
     opened = await call(hass, "open_package", code=EAN, location="")
     assert (opened["name"], opened["location"]) == ("Spaghetti", "Kühlschrank")
@@ -209,6 +212,12 @@ async def test_services(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     with patch("custom_components.home_inventory.label.send", new=AsyncMock()) as send:
         assert await call(hass, "print_labels", batch_id=res["batch_id"], count=2) == {"printed": 2}
     assert send.await_args.args[0] == "10.0.0.5"
+
+
+def test_book_by_pzn(conn):
+    p = product(conn, ean="12345678")
+    assert inv.book_in_by_code(conn, "-12345678", 1, None, "Kühlschrank")["product_id"] == p
+    assert inv.book_out_by_code(conn, " -12345678 ")["name"] == "Spaghetti"
 
 
 async def test_service_brand(hass: HomeAssistant, entry: MockConfigEntry) -> None:

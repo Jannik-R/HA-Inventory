@@ -5772,21 +5772,58 @@ var fp = 3e3, pp = class extends b {
 	}
 };
 customElements.define("home-inventory-receipt-import", pp);
+// src/pzn.ts
+var mp = (e) => [...e.slice(0, 7)].reduce((e, t, n) => e + Number(t) * (n + 1), 0) % 11 === Number(e[7]);
+function hp(e) {
+	let t = e.trim().replace(/^\]d2/, "").replace(/^\x1d/, ""), n, r;
+	if (/^-\d{8}$/.test(t)) n = t.slice(1);
+	else if (/^(01|\()/.test(t)) {
+		let e = function(e) {
+			let t = {};
+			if (e.startsWith("(")) {
+				for (let [, n, r] of e.matchAll(/\((\d\d)\)(.*?)(?=\(\d\d\)|\x1d|$)/g)) t[n] = r;
+				return t;
+			}
+			for (let n = 0; n < e.length;) {
+				let r = e.slice(n, n + 2), i = r === "01" ? 14 : r === "17" || r === "11" ? 6 : 0, a = e.indexOf("", n), o = i ? n + 2 + i : a < 0 ? e.length : a;
+				t[r] = e.slice(n + 2, o), n = e[o] === "" ? o + 1 : o;
+			}
+			return t;
+		}(t);
+		n = /^04150(\d{8})\d$/.exec(e["01"] ?? "")?.[1], r = e[17];
+	} else {
+		let e = t.replace(/^\[\)>\x1e?(06)?\x1d?/, "").split(/[\x1d\x1e\x04]/);
+		for (let t of e) n ??= /^9N11(\d{8})\d\d/.exec(t)?.[1], r ??= /^D(\d{6})$/.exec(t)?.[1];
+	}
+	if (!n || !mp(n)) return null;
+	let i = function(e) {
+		let [, t, n, r] = /^(\d\d)(\d\d)(\d\d)$/.exec(e)?.map(Number) ?? [];
+		if (!(n >= 1 && n <= 12)) return "";
+		let i = new Date(Date.UTC(2e3 + t, n, 0)).getUTCDate();
+		return r > i ? "" : new Date(Date.UTC(2e3 + t, n - 1, r || i)).toISOString().slice(0, 10);
+	}(r ?? "");
+	return i ? {
+		pzn: n,
+		expires_on: i
+	} : { pzn: n };
+}
 // src/scanner.ts
-var mp = [
+var gp = [
 	"ean_13",
 	"ean_8",
 	"upc_a",
 	"upc_e",
-	"qr_code"
-];
-async function hp() {
+	"qr_code",
+	"code_39",
+	"data_matrix"
+], _p = /^(code_|pzn|data_matrix)/;
+async function em() {
 	let e = window.BarcodeDetector, t = e ? await e.getSupportedFormats() : [];
-	if (e && t.includes("ean_13")) return new e({ formats: mp.filter((e) => t.includes(e)) });
+	if (e && t.includes("ean_13")) return new e({ formats: gp.filter((e) => t.includes(e)) });
 	let [{ BarcodeDetector: n, prepareZXingModule: r }, { default: i }] = await Promise.all([import("./ponyfill-DxykhPYW.js"), import("./zxing_reader-DFs4svKF.js")]);
-	return r({ overrides: { locateFile: (e, t) => e.endsWith(".wasm") ? i : t + e } }), new n({ formats: [...mp] });
+	return r({ overrides: { locateFile: (e, t) => e.endsWith(".wasm") ? i : t + e } }), new n({ formats: [...gp] });
 }
-var gp = class extends b {
+var tm = class extends b {
 	static {
 		this.properties = { error: { state: !0 } };
 	}
@@ -5801,14 +5838,18 @@ var gp = class extends b {
 			return;
 		}
 		try {
-			t = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+			t = await navigator.mediaDevices.getUserMedia({ video: {
+				facingMode: "environment",
+				width: { ideal: 1920 },
+				height: { ideal: 1080 }
+			} });
 		} catch {
 			this.error = x("scan.no_camera");
 			return;
 		}
 		let n;
 		try {
-			n = await hp();
+			n = await em();
 		} catch {
 			t.getTracks().forEach((e) => e.stop()), this.error = x("scan.detector");
 			return;
@@ -5826,7 +5867,8 @@ var gp = class extends b {
 		let i = async () => {
 			let t;
 			try {
-				[t] = await n.detect(r);
+				let e = await n.detect(r);
+				t = e.find((e) => e.format === "data_matrix" && hp(e.rawValue)) ?? e.find((e) => !_p.test(e.format) || hp(e.rawValue));
 			} catch {
 				this.stop(), this.error = x("scan.detector");
 				return;
@@ -5863,9 +5905,9 @@ var gp = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-scanner", gp);
+customElements.define("home-inventory-scanner", tm);
 // src/booking-scan.ts
-var _p = class extends b {
+var nm = class extends b {
 	static {
 		this.properties = { value: { attribute: !1 } };
 	}
@@ -5934,22 +5976,22 @@ var _p = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-booking-scan", _p);
+customElements.define("home-inventory-booking-scan", nm);
 // src/last-location.ts
-var em = "home_inventory.last_location", tm = () => {
+var rm = "home_inventory.last_location", im = () => {
 	try {
-		return Number(localStorage.getItem(em)) || null;
+		return Number(localStorage.getItem(rm)) || null;
 	} catch {
 		return null;
 	}
-}, nm = (e) => {
+}, am = (e) => {
 	try {
-		localStorage.setItem(em, String(e));
+		localStorage.setItem(rm, String(e));
 	} catch {}
 }, 
 // src/expiry-parse.ts
-rm = /(?:mhd|haltbar|verbrauchen|best\s*before|use\s*by|exp(?:iry|ires?)?|bbe)\b[^\d]{0,15}$/i, im = /\bende\b[^\d]{0,15}$/i, am = String.raw`[ \t]*[.\/-][ \t]*`, om = new RegExp(String.raw`(?<!\d)(\d{1,2})${am}(\d{1,2})${am}(\d{4}|\d{2})(?!\d)`, "g"), sm = new RegExp(String.raw`(?<![\d.\/-])(\d{1,2})[ \t]*([.\/-])[ \t]*(\d{4}|\d{2})(?!\d|${am}\d)`, "g");
-function cm(e, t, n) {
+om = /(?:mhd|haltbar|verbrauchen|best\s*before|use\s*by|exp(?:iry|ires?)?|bbe)\b[^\d]{0,15}$/i, sm = /\bende\b[^\d]{0,15}$/i, cm = String.raw`[ \t]*[.\/-][ \t]*`, lm = new RegExp(String.raw`(?<!\d)(\d{1,2})${cm}(\d{1,2})${cm}(\d{4}|\d{2})(?!\d)`, "g"), um = new RegExp(String.raw`(?<![\d.\/-])(\d{1,2})[ \t]*([.\/-])[ \t]*(\d{4}|\d{2})(?!\d|${cm}\d)`, "g");
+function dm(e, t, n) {
 	n < 100 && (n += 2e3);
 	let r = /* @__PURE__ */ new Date();
 	if (n < 2e3 || n > r.getFullYear() + 15 || t < 1 || t > 12) return null;
@@ -5958,27 +6000,27 @@ function cm(e, t, n) {
 	let o = `${n}-${String(t).padStart(2, "0")}-${String(a).padStart(2, "0")}`;
 	return r.setFullYear(r.getFullYear() - 1), o < r.toISOString().slice(0, 10) ? null : o;
 }
-function lm(e) {
+function fm(e) {
 	let t = e.replace(/(?<=\d)[Oo]|[Oo](?=\d)/g, "0"), n = t, r = [], i = (e, i, a) => {
 		n = n.replace(e, (...e) => {
-			let n = e.slice(0, -2), o = e[e.length - 2], s = t.slice(Math.max(0, o - 30), o), c = rm.test(s), l = i(n, c || a && im.test(s));
+			let n = e.slice(0, -2), o = e[e.length - 2], s = t.slice(Math.max(0, o - 30), o), c = om.test(s), l = i(n, c || a && sm.test(s));
 			return l && r.push({
 				date: l,
-				key: c || a && im.test(s)
+				key: c || a && sm.test(s)
 			}), " ".repeat(n[0].length);
 		});
 	};
-	i(om, (e) => cm(+e[1], +e[2], +e[3]), !1), i(sm, (e, t) => e[3].length === 4 || e[2] === "/" || t ? cm(0, +e[1], +e[3]) : null, !0);
+	i(lm, (e) => dm(+e[1], +e[2], +e[3]), !1), i(um, (e, t) => e[3].length === 4 || e[2] === "/" || t ? dm(0, +e[1], +e[3]) : null, !0);
 	let a = r.filter((e) => e.key);
 	return (a.length ? a : r).map((e) => e.date).sort().at(-1) ?? null;
 }
 // src/expiry-pick.ts
-function um(e, t = 4) {
+function pm(e, t = 4) {
 	let n = e.slice(-t);
 	return n.find((e, t) => e && n.indexOf(e) !== t) ?? null;
 }
 // src/expiry-scan.ts
-var dm = .25, fm = 1e3, pm = [
+var mm = .25, hm = 1e3, gm = [
 	{
 		filter: "none",
 		k: 1
@@ -5991,7 +6033,7 @@ var dm = .25, fm = 1e3, pm = [
 		filter: "none",
 		k: 1 / 3
 	}
-], mm = class extends b {
+], _m = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -6006,7 +6048,7 @@ var dm = .25, fm = 1e3, pm = [
 			let e = this.worker, t = this.renderRoot.querySelector("video");
 			if (this.active && e && t) {
 				try {
-					let n = pm[this.n++ % pm.length], r = Math.round(t.videoHeight * dm), i = document.createElement("canvas");
+					let n = gm[this.n++ % gm.length], r = Math.round(t.videoHeight * mm), i = document.createElement("canvas");
 					i.width = Math.round(t.videoWidth * n.k), i.height = Math.round(r * n.k);
 					let a = i.getContext("2d");
 					a.filter = n.filter, a.drawImage(t, 0, Math.round((t.videoHeight - r) / 2), t.videoWidth, r, 0, 0, i.width, i.height);
@@ -6015,21 +6057,21 @@ var dm = .25, fm = 1e3, pm = [
 						blocks: !0
 					});
 					if (!this.active) return;
-					let s = lm(o.text);
+					let s = fm(o.text);
 					this.readings.push(s), this.date = s;
-					let c = o.blocks?.flatMap((e) => e.paragraphs.flatMap((e) => e.lines)).find((e) => s && lm(e.text) === s)?.bbox;
+					let c = o.blocks?.flatMap((e) => e.paragraphs.flatMap((e) => e.lines)).find((e) => s && fm(e.text) === s)?.bbox;
 					this.box = c ? {
 						x0: c.x0 / i.width * 100,
 						y0: c.y0 / i.height * 100,
 						x1: c.x1 / i.width * 100,
 						y1: c.y1 / i.height * 100
 					} : null;
-					let l = um(this.readings);
+					let l = pm(this.readings);
 					if (l) return this.finish(l);
 				} catch (e) {
 					return this.active ? (console.error(e), this.fail(x("expiry.failed"))) : void 0;
 				}
-				this.timer = window.setTimeout(this.tick, fm);
+				this.timer = window.setTimeout(this.tick, hm);
 			}
 		}, this.closed = () => {
 			this.stop(), this.finish();
@@ -6137,9 +6179,9 @@ var dm = .25, fm = 1e3, pm = [
     `];
 	}
 };
-customElements.define("home-inventory-expiry-scan", mm);
+customElements.define("home-inventory-expiry-scan", _m);
 // src/expiry-camera.ts
-var hm = class extends b {
+var eh = class extends b {
 	static {
 		this.properties = { hass: { attribute: !1 } };
 	}
@@ -6167,9 +6209,9 @@ var hm = class extends b {
       <home-inventory-expiry-scan .hass=${this.hass}></home-inventory-expiry-scan>`;
 	}
 };
-customElements.define("home-inventory-expiry-camera", hm);
+customElements.define("home-inventory-expiry-camera", eh);
 // src/booking-pick.ts
-var gm = "auto", _m = (e, t) => e?.find((e) => `${e.batch_id}:${e.location_id}` === t), eh = (e, t) => _m(e, t)?.packages ?? e?.reduce((e, t) => e + t.packages, 0), th = s`
+var th = "auto", nh = (e, t) => e?.find((e) => `${e.batch_id}:${e.location_id}` === t), rh = (e, t) => nh(e, t)?.packages ?? e?.reduce((e, t) => e + t.packages, 0), ih = s`
   fieldset {
     border: 0;
     margin: 0 0 12px;
@@ -6180,21 +6222,21 @@ var gm = "auto", _m = (e, t) => e?.find((e) => `${e.batch_id}:${e.location_id}` 
   }
 `, 
 // src/product-ai.ts
-nh = [
+ah = [
 	"name",
 	"category_id",
 	"content_amount",
 	"content_unit_id"
-], rh = async (e, t, n) => {
+], oh = async (e, t, n) => {
 	try {
 		let r = await fo(e, {
-			...Object.fromEntries(nh.map((e) => [e, t[e]])),
+			...Object.fromEntries(ah.map((e) => [e, t[e]])),
 			brand: t.brand,
 			ean: t.ean,
 			off_json: t.off_json
 		});
 		if (r.status !== "changes") return { state: { kind: r.status === "ok" ? "ok" : "none" } };
-		let i = n(), a = nh.filter((e) => e in r && i[e] === t[e]);
+		let i = n(), a = ah.filter((e) => e in r && i[e] === t[e]);
 		if (!a.length) return { state: { kind: "ok" } };
 		let o = Object.fromEntries(a.map((e) => [e, t[e]])), s = a.includes("category_id") ? r.new_type : void 0, c = {
 			...Object.fromEntries(a.map((e) => [e, r[e]])),
@@ -6221,21 +6263,21 @@ nh = [
 			message: await L(e, t)
 		} };
 	}
-}, ih = async (e, t, n) => {
+}, sh = async (e, t, n) => {
 	let { id: r } = await da(e, t.new_type.name, t.new_type.parent_id);
 	return N(e).then((e) => n.dispatchEvent(new CustomEvent("master", { detail: e })), () => void 0), {
 		...t,
 		category_id: r,
 		new_type: void 0
 	};
-}, ah = (e, t, n) => {
+}, ch = (e, t, n) => {
 	let r = [];
 	if ("name" in n && r.push(n.name || "–"), "category_id" in n && r.push(t?.categories.find((e) => e.id === n.category_id)?.name ?? "–"), "content_amount" in n || "content_unit_id" in n) {
 		let i = t?.units.find((e) => e.id === n.content_unit_id)?.symbol ?? "";
 		r.push(n.content_amount == null ? "–" : G(e, n.content_amount, i));
 	}
 	return r.join(", ");
-}, oh = (e, t, n, r) => {
+}, lh = (e, t, n, r) => {
 	switch (e.kind) {
 		case "running": return h`<div class="ai" role="status" data-testid="product-ai-status">
         <progress aria-label=${x("book.ai.running")}></progress>
@@ -6251,7 +6293,7 @@ nh = [
         <span
           >${x("book.ai.changed", {
 			reason: e.reason,
-			before: ah(t, n, e.before)
+			before: ch(t, n, e.before)
 		})}</span
         >
         ${e.newType ? h`<span data-testid="product-ai-new-type"
@@ -6268,15 +6310,15 @@ nh = [
 	}
 }, 
 // src/booking-form.ts
-sh = () => ({
+uh = () => ({
 	packages: 1,
 	expires_on: "",
 	location_id: null,
 	makeDefault: !0,
 	dateBad: !1,
-	pick: gm,
+	pick: th,
 	print: null
-}), ch = (e) => e?.category_id ?? e?.new_type?.parent_id ?? null, lh = class extends b {
+}), dh = (e) => e?.category_id ?? e?.new_type?.parent_id ?? null, fh = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -6285,6 +6327,7 @@ sh = () => ({
 			md: { attribute: !1 },
 			stock: { attribute: !1 },
 			at: { attribute: !1 },
+			scanned: { attribute: !1 },
 			busy: { attribute: !1 },
 			run: { attribute: !1 },
 			draft: { state: !0 },
@@ -6300,19 +6343,19 @@ sh = () => ({
 		}, this.initial = "", this.setProduct = (e, t) => this.setFields({
 			[e]: t,
 			...e === "category_id" ? { new_type: void 0 } : {}
-		}), this.mode = "in", this.busy = !1, this.run = (e) => e().catch(() => void 0), this.f = sh(), this.ai = { kind: "none" };
+		}), this.mode = "in", this.busy = !1, this.run = (e) => e().catch(() => void 0), this.f = uh(), this.ai = { kind: "none" };
 	}
 	willUpdate(e) {
 		if (e.has("product")) {
 			this.draft = this.product, this.f = {
-				...sh(),
+				...uh(),
 				location_id: this.at ?? null,
-				expires_on: this.prefill() ? this.proposal() : ""
+				expires_on: this.scanned ?? (this.prefill() ? this.proposal() : "")
 			}, this.initial = JSON.stringify(this.f), this.ai = { kind: "none" };
 			let e = this.product;
 			this.hass && this.mode === "in" && e && !e.id && e.off_json && z("ai_product_check") && this.check(e), this.hass && this.mode === "in" && to(this.hass).then((e) => {
 				let t = !this.dirty();
-				this.labels = e, t && e.prefill_expiry && (this.f = {
+				this.labels = e, t && e.prefill_expiry && !this.scanned && (this.f = {
 					...this.f,
 					expires_on: this.proposal()
 				}, this.initial = JSON.stringify(this.f));
@@ -6321,7 +6364,7 @@ sh = () => ({
 	}
 	async check(e) {
 		this.ai = { kind: "running" };
-		let t = await rh(this.hass, e, () => this.draft);
+		let t = await oh(this.hass, e, () => this.draft);
 		this.product === e && (this.ai = t.state, t.draft && this.setFields(t.draft));
 	}
 	setFields(e) {
@@ -6329,7 +6372,7 @@ sh = () => ({
 		this.draft = {
 			...this.draft,
 			...e
-		}, this.prefill() && this.f.expires_on === t && (this.f = {
+		}, this.prefill() && !this.scanned && this.f.expires_on === t && (this.f = {
 			...this.f,
 			expires_on: this.proposal()
 		});
@@ -6347,9 +6390,9 @@ sh = () => ({
 			value: t,
 			source: x("book.from_product")
 		};
-		let n = K(this.md, ch(this.draft), e);
+		let n = K(this.md, dh(this.draft), e);
 		if (n) return n;
-		let r = tm();
+		let r = im();
 		if (e === "default_location_id" && r != null && this.md?.locations.some((e) => e.id === r)) return {
 			value: r,
 			source: x("book.last_used")
@@ -6367,7 +6410,7 @@ sh = () => ({
 		let t = this.draft, n = this.hass, { packages: r } = this.f, i = "", a = 0, o;
 		if (Object.keys(this.errors(t)).length) return;
 		if (!t.id && t.new_type && t.category_id == null) {
-			let e = await this.run(() => ih(n, t, this));
+			let e = await this.run(() => sh(n, t, this));
 			if (!e) return;
 			t = this.draft = e;
 		}
@@ -6383,7 +6426,7 @@ sh = () => ({
 				"off_json",
 				"min_packages"
 			].map((t) => [t, e[t] === "" ? null : e[t] ?? null])))(t);
-			o && this.f.makeDefault && e !== K(this.md, ch(t), "default_location_id")?.value && (o.default_location_id = e);
+			o && this.f.makeDefault && e !== K(this.md, dh(t), "default_location_id")?.value && (o.default_location_id = e);
 			let s = await this.run(() => ((e, t) => e.callWS({
 				type: "home_inventory/book_in",
 				...t
@@ -6394,13 +6437,13 @@ sh = () => ({
 				...t.id ? { product_id: t.id } : { product: o }
 			}));
 			if (!s) return;
-			if (e != null && nm(e), this.f.print ?? this.labels?.print_on_book_in) {
+			if (e != null && am(e), this.f.print ?? this.labels?.print_on_book_in) {
 				let e = await this.run(() => nl(n, s.batch_id, Math.min(r, 20)));
 				e && (a = e);
 			}
 			i = this.md?.locations.find((t) => t.id === e)?.name ?? "";
 		} else {
-			let e = _m(this.stock, this.f.pick), i = await this.run(() => ma(n, {
+			let e = nh(this.stock, this.f.pick), i = await this.run(() => ma(n, {
 				product_id: t.id,
 				packages: r,
 				...e ? {
@@ -6428,12 +6471,12 @@ sh = () => ({
 		if (t && !this.stock?.length) return this.stock ? h`<h2>${x("book.title_out", { name: e.name })}</h2>
             <p class="empty" data-testid="no-stock">${x("book.no_stock")}</p>
             <div class="actions">${this.cancelButton()}</div>` : _;
-		let n = this.mode === "out" ? eh(this.stock, this.f.pick) : void 0, r = this.errors(e);
+		let n = this.mode === "out" ? rh(this.stock, this.f.pick) : void 0, r = this.errors(e);
 		return h`<form class="book" @submit=${this.submit}>
       ${t ? h`<h2>
               ${x("book.title_out", { name: e.name })}${e.brand ? h` <span class="detail">${e.brand}</span>` : _}
             </h2>` : h`<h2>${x("book.title_in")}</h2>
-              ${oh(this.ai, this.hass, this.md, (e) => (this.ai = { kind: "none" }, this.setFields(e)))}
+              ${lh(this.ai, this.hass, this.md, (e) => (this.ai = { kind: "none" }, this.setFields(e)))}
               <p class="summary" data-testid="summary">
                 ${function(e, t, n, r) {
 			let i = e?.units.find((e) => e.id === t.content_unit_id), a = t.content_amount != null && i ? `${H(r, t.content_amount)} ${i.symbol || i.name}` : "";
@@ -6459,7 +6502,7 @@ sh = () => ({
     </label>`;
 			return h`<fieldset>
     <legend class="lbl">${x("book.which")}</legend>
-    ${i(gm, x("book.fefo"))}
+    ${i(th, x("book.fefo"))}
     ${t.map((t) => i(`${t.batch_id}:${t.location_id}`, h`<span
           >${t.expires_on ? V(e, t.expires_on) : x("book.no_date")}${t.opened_on ? ` · ${x("stock.opened")}` : ""}
           · ${t.location} <span class="detail">${x("book.count", { n: t.packages })}</span></span
@@ -6587,13 +6630,13 @@ sh = () => ({
 	errors(e) {
 		let t = this.mode === "in" && !e.id ? dd(e) : {}, { packages: n, expires_on: r, dateBad: i } = this.f;
 		this.mode === "in" && (j(i, r) && (t.expires = x("valid.date")), this.f.location_id == null && !this.dflt("default_location_id") && (t.location = x("valid.location")));
-		let a = this.mode === "out" ? eh(this.stock, this.f.pick) : void 0;
+		let a = this.mode === "out" ? rh(this.stock, this.f.pick) : void 0;
 		return !Number.isInteger(n) || n < 1 ? t.packages = x("valid.packages") : a != null && n > a && (t.packages = x("valid.max_packages", { n: a })), t;
 	}
 	static {
 		this.styles = [
 			S,
-			th,
+			ih,
 			di,
 			s`
       .actions {
@@ -6617,18 +6660,18 @@ sh = () => ({
 		];
 	}
 };
-customElements.define("home-inventory-booking-form", lh);
+customElements.define("home-inventory-booking-form", fh);
 // src/booking-modes.ts
-var uh = [
+var ph = [
 	["search", "M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"],
 	["in", mr],
 	["out", ur],
 	["open", fr],
 	["freeze", ti]
-], dh = {
+], mh = {
 	open: "opened",
 	freeze: "frozen"
-}, fh = s`
+}, hh = s`
   .modes {
     flex: none;
     display: flex;
@@ -6659,29 +6702,29 @@ var uh = [
   }
 `, 
 // src/booking-after.ts
-ph = (e, t) => {
+gh = (e, t) => {
 	t !== void 0 && (e.message = t), e.dispatchEvent(new CustomEvent("booked")), e.focusInput();
 };
-async function mh(e, t) {
+async function _h(e, t) {
 	e.reset();
 	let n = e.seq, r = await e.run(() => io(e.hass, t));
 	if (n === e.seq) {
 		if (!r) return e.focusInput();
-		e.undo = r.taken, ph(e, x("book.done_label", {
+		e.undo = r.taken, gh(e, x("book.done_label", {
 			name: r.name,
 			where: r.location
 		}));
 	}
 }
-async function hh(e, t) {
+async function eg(e, t) {
 	e.reset();
 	let n = e.seq, r = await e.run(t);
 	if (n === e.seq) {
 		if (!r) return e.focusInput();
-		e.opened = r, ph(e);
+		e.opened = r, gh(e);
 	}
 }
-async function gh(e, t) {
+async function tg(e, t) {
 	e.reset();
 	let n = e.seq, r = await e.run(t);
 	if (n === e.seq) {
@@ -6689,27 +6732,27 @@ async function gh(e, t) {
 		e.frozen = {
 			result: r,
 			thaw: r.thaw
-		}, ph(e);
+		}, gh(e);
 	}
 }
-async function _h(e) {
+async function ng(e) {
 	let { undo: t, opened: n, frozen: r } = e;
 	if (e.undo = e.opened = e.frozen = void 0, await e.run(() => r ? ru(e.hass, r.result.booking_id) : n ? tu(e.hass, n.booking_id) : ha(e.hass, t)) === void 0) return void (e.undo = t, e.opened = n, e.frozen = r);
-	ph(e, x(r ? "book.undone_frozen" : n ? "book.undone_open" : "book.undone"));
+	gh(e, x(r ? "book.undone_frozen" : n ? "book.undone_open" : "book.undone"));
 }
-var eg = /^PTRY:/i, tg = /^\d{8,14}$/;
-async function ng(e, t, n) {
+var rg = /^PTRY:/i, ig = /^\d{8,14}$/;
+async function ag(e, t, n) {
 	if (al(n)) {
 		let r = await e.run(() => ol(t, n));
 		return r === void 0 || (e.query = "", r ? e.at = r : e.error = x("location_label.unknown")), !0;
 	}
-	if (e.mode === "freeze" && (eg.test(n) || tg.test(n))) return await gh(e, () => iu(t, n, e.at?.id)), !0;
-	if (!eg.test(n)) return !1;
-	let r = n.replace(eg, "");
-	return await (e.mode === "open" ? hh(e, () => eu(t, r)) : mh(e, r)), !0;
+	if (e.mode === "freeze" && (rg.test(n) || ig.test(n))) return await tg(e, () => iu(t, n, e.at?.id)), !0;
+	if (!rg.test(n)) return !1;
+	let r = n.replace(rg, "");
+	return await (e.mode === "open" ? eg(e, () => eu(t, r)) : _h(e, r)), !0;
 }
 // src/booking-view.ts
-var rg = /^\d{8,14}$/, ig = class extends b {
+var og = /^\d{8,14}$/, sg = class extends b {
 	static {
 		this.properties = {
 			at: { state: !0 },
@@ -6744,7 +6787,7 @@ var rg = /^\d{8,14}$/, ig = class extends b {
 		}, this.mode = "search", this.message = "", this.online = !1, this.busy = !1, this.reset();
 	}
 	reset() {
-		this.seq++, this.query = "", this.hits = void 0, this.online = !1, this.product = void 0, this.stock = void 0, this.error = "";
+		this.seq++, this.query = "", this.hits = void 0, this.online = !1, this.product = void 0, this.stock = void 0, this.error = "", this.pack = void 0;
 	}
 	willUpdate(e) {
 		e.has("mode") && e.get("mode") && (this.reset(), this.message = "", this.undo = this.opened = this.frozen = void 0), e.has("hass") && this.hass && !this.started && (this.started = !0, N(this.hass).then((e) => (this.md = e, this.requestUpdate()), (e) => this.fail(e)));
@@ -6774,16 +6817,16 @@ var rg = /^\d{8,14}$/, ig = class extends b {
 		this.error = this.hass ? await L(this.hass, e) : String(e);
 	}
 	async find() {
-		let e = this.query.trim();
-		if (!e || !this.hass || this.mode === "search") return;
-		let t = this.hass, n = ++this.seq;
-		if (this.message = "", this.undo = this.opened = this.frozen = void 0, this.product = this.stock = this.hits = void 0, this.online = !1, await ng(this, t, e)) return;
-		if (rg.test(e)) {
-			let r = await this.run(() => fa(t, e));
-			return !r || n !== this.seq ? void 0 : r.product ? this.choose(r.product) : this.mode === "in" ? this.choose(ud({ ean: e })) : void (this.error = x("book.unknown"));
+		let e = this.query.trim(), t = hp(e) ?? (this.pack?.pzn === e ? this.pack : void 0);
+		if (t && (this.query = e = t.pzn), this.pack = t, !e || !this.hass || this.mode === "search") return;
+		let n = this.hass, r = ++this.seq;
+		if (this.message = "", this.undo = this.opened = this.frozen = void 0, this.product = this.stock = this.hits = void 0, this.online = !1, await ag(this, n, e)) return;
+		if (og.test(e)) {
+			let i = await this.run(() => fa(n, t ? `-${e}` : e));
+			return !i || r !== this.seq ? void 0 : i.product ? this.choose(i.product) : this.mode === "in" ? this.choose(ud({ ean: e })) : void (this.error = x("book.unknown"));
 		}
-		let r = await this.run(() => pa(t, e));
-		r && n === this.seq && (this.hits = r, this.mode !== "in" && r.length === 1 && this.choose(r[0]));
+		let i = await this.run(() => pa(n, e));
+		i && r === this.seq && (this.hits = i, this.mode !== "in" && i.length === 1 && this.choose(i[0]));
 	}
 	async searchOnline() {
 		let e = this.hass, t = ++this.seq, n = await this.run(() => pa(e, this.query.trim(), !0));
@@ -6797,8 +6840,8 @@ var rg = /^\d{8,14}$/, ig = class extends b {
 	async choose(e) {
 		let t = ++this.seq;
 		if (this.hits = void 0, this.mode !== "in" && !e.id) return void (this.error = x("book.unknown"));
-		if (this.mode === "freeze") return gh(this, () => iu(this.hass, void 0, this.at?.id, e.id));
-		if (this.mode === "open") return hh(this, () => _l(this.hass, {
+		if (this.mode === "freeze") return tg(this, () => iu(this.hass, void 0, this.at?.id, e.id));
+		if (this.mode === "open") return eg(this, () => _l(this.hass, {
 			product_id: e.id,
 			location_id: this.at?.id
 		}));
@@ -6820,7 +6863,7 @@ var rg = /^\d{8,14}$/, ig = class extends b {
         @find=${() => this.find()}
       >
         ${((e, t) => h`<div slot="before" class="modes" role="group" aria-label=${x("stock.mode")}>
-    ${uh.filter(([e]) => !dh[e] || R(dh[e])).map(([n, r]) => h`<button
+    ${ph.filter(([e]) => !mh[e] || R(mh[e])).map(([n, r]) => h`<button
           type="button"
           data-testid=${`mode-${n}`}
           aria-pressed=${n === e}
@@ -6844,7 +6887,7 @@ var rg = /^\d{8,14}$/, ig = class extends b {
   </label>`)(this.md?.locations ?? [], this.at, (e) => {
 			this.at = e, this.focusInput();
 		})}
-      ${((e) => e.frozen ? rd(e.hass, e.frozen, () => _h(e), () => gu(e, e.frozen.result)) : e.opened ? _u(e.hass, e.opened, () => _h(e), () => gu(e, e.opened), "open") : Y(e.message, e.undo && (() => _h(e))))(this)} ${e ? _ : t}
+      ${((e) => e.frozen ? rd(e.hass, e.frozen, () => ng(e), () => gu(e, e.frozen.result)) : e.opened ? _u(e.hass, e.opened, () => ng(e), () => gu(e, e.opened), "open") : Y(e.message, e.undo && (() => ng(e))))(this)} ${e ? _ : t}
       ${((e, t, n, r) => h`${n && z("receipt_import") ? h`<button
             type="button"
             class="receipt"
@@ -6914,6 +6957,7 @@ var rg = /^\d{8,14}$/, ig = class extends b {
       .md=${this.md}
       .stock=${this.stock}
       .at=${this.at?.id}
+      .scanned=${this.mode === "in" ? this.pack?.expires_on : void 0}
       .busy=${this.busy}
       .run=${this.run}
       @booked=${this.booked}
@@ -6929,7 +6973,7 @@ var rg = /^\d{8,14}$/, ig = class extends b {
 		this.styles = [
 			S,
 			gl,
-			fh,
+			hh,
 			s`
       .after {
         margin-top: 12px;
@@ -6944,9 +6988,9 @@ var rg = /^\d{8,14}$/, ig = class extends b {
 		];
 	}
 };
-customElements.define("home-inventory-booking", ig);
+customElements.define("home-inventory-booking", sg);
 // src/stock-view.ts
-var ag = class extends b {
+var cg = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7216,9 +7260,9 @@ var ag = class extends b {
 		];
 	}
 };
-customElements.define("home-inventory-stock", ag);
+customElements.define("home-inventory-stock", cg);
 // src/expiry-recipes.ts
-var og = class extends b {
+var lg = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7279,9 +7323,9 @@ var og = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-expiry-recipes", og);
+customElements.define("home-inventory-expiry-recipes", lg);
 // src/expiry-view.ts
-var sg = class extends b {
+var ug = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7417,9 +7461,9 @@ var sg = class extends b {
 		];
 	}
 };
-customElements.define("home-inventory-expiry", sg);
+customElements.define("home-inventory-expiry", ug);
 // src/emergency-view.ts
-var cg = class extends b {
+var dg = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7519,16 +7563,16 @@ var cg = class extends b {
   `;
 	}
 };
-customElements.define("home-inventory-emergency", cg);
+customElements.define("home-inventory-emergency", dg);
 // node_modules/lit-html/directive.js
-var lg = {
+var fg = {
 	ATTRIBUTE: 1,
 	CHILD: 2,
 	PROPERTY: 3,
 	BOOLEAN_ATTRIBUTE: 4,
 	EVENT: 5,
 	ELEMENT: 6
-}, ug = class {
+}, pg = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -7544,14 +7588,14 @@ var lg = {
 	}
 }, 
 // node_modules/lit-html/directive-helpers.js
-{ I: dg } = ln, fg = {}, pg = (e, t = fg) => e._$AH = t, 
+{ I: mg } = ln, hg = {}, gg = (e, t = hg) => e._$AH = t, 
 // node_modules/lit-html/directives/live.js
-mg = ((e) => (...t) => ({
+_g = ((e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}))(class extends ug {
+}))(class extends pg {
 	constructor(e) {
-		if (super(e), e.type !== lg.PROPERTY && e.type !== lg.ATTRIBUTE && e.type !== lg.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
+		if (super(e), e.type !== fg.PROPERTY && e.type !== fg.ATTRIBUTE && e.type !== fg.BOOLEAN_ATTRIBUTE) throw Error("The `live` directive is not allowed on child or event bindings");
 		if (e.strings !== void 0) throw Error("`live` bindings can only contain a single expression");
 	}
 	render(e) {
@@ -7560,44 +7604,44 @@ mg = ((e) => (...t) => ({
 	update(e, [t]) {
 		if (t === g || t === _) return t;
 		let n = e.element, r = e.name;
-		if (e.type === lg.PROPERTY) {
+		if (e.type === fg.PROPERTY) {
 			if (t === n[r]) return g;
-		} else if (e.type === lg.BOOLEAN_ATTRIBUTE) {
+		} else if (e.type === fg.BOOLEAN_ATTRIBUTE) {
 			if (!!t === n.hasAttribute(r)) return g;
-		} else if (e.type === lg.ATTRIBUTE && n.getAttribute(r) === t + "") return g;
-		return pg(e), t;
+		} else if (e.type === fg.ATTRIBUTE && n.getAttribute(r) === t + "") return g;
+		return gg(e), t;
 	}
 }), 
 // src/api-shopping.ts
-hg = (e) => e.callWS({ type: "home_inventory/shopping" }), gg = (e, t, n) => e.callWS({
+e_ = (e) => e.callWS({ type: "home_inventory/shopping" }), t_ = (e, t, n) => e.callWS({
 	type: "home_inventory/shopping_done",
 	...t.product_id ? { product_id: t.product_id } : { category_id: t.category_id },
 	done: n
-}), _g = (e, t) => e.callWS({
+}), n_ = (e, t) => e.callWS({
 	type: "home_inventory/shopping_add",
 	...t
-}), e_ = (e, t, n) => e.callWS({
+}), r_ = (e, t, n) => e.callWS({
 	type: "home_inventory/shopping_item",
 	item_id: t,
 	...n
-}), t_ = (e, t) => e.callWS({
+}), i_ = (e, t) => e.callWS({
 	type: "home_inventory/shopping_item_delete",
 	item_id: t
-}), n_ = (e) => e.callWS({ type: "home_inventory/shopping_recipes" }), r_ = (e, t, n, r) => e.callWS({
+}), a_ = (e) => e.callWS({ type: "home_inventory/shopping_recipes" }), o_ = (e, t, n, r) => e.callWS({
 	type: "home_inventory/shopping_recipe_set",
 	recipe_id: t,
 	servings: n,
 	optional: r
-}), i_ = (e, t) => e.callWS({
+}), s_ = (e, t) => e.callWS({
 	type: "home_inventory/shopping_recipe_remove",
 	recipe_id: t
-}), a_ = (e, t, n) => e.callWS({
+}), c_ = (e, t, n) => e.callWS({
 	type: "home_inventory/shopping_recipe_done",
 	key: t,
 	done: n
 }), 
 // src/shopping-row-styles.ts
-o_ = s`
+l_ = s`
   .what {
     display: flex;
     flex-wrap: wrap; /* refs go below the name when the line is narrow */
@@ -7639,7 +7683,7 @@ o_ = s`
   }
 `, 
 // src/shopping-add.ts
-s_ = 8, c_ = class extends b {
+u_ = 8, d_ = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7676,16 +7720,16 @@ s_ = 8, c_ = class extends b {
 		if (e.preventDefault(), Object.keys(this.errors()).length) return;
 		let t = this.choice, n = this.packages;
 		try {
-			this.item ? await e_(this.hass, this.item.id, { packages: n }) : t?.kind === "product" ? await _g(this.hass, {
+			this.item ? await r_(this.hass, this.item.id, { packages: n }) : t?.kind === "product" ? await n_(this.hass, {
 				packages: n,
 				product_id: t.id
-			}) : t?.kind === "category" ? await _g(this.hass, {
+			}) : t?.kind === "category" ? await n_(this.hass, {
 				packages: n,
 				category_id: t.id
-			}) : t?.kind === "new-product" ? await _g(this.hass, {
+			}) : t?.kind === "new-product" ? await n_(this.hass, {
 				packages: n,
 				product: { ...t.product }
-			}) : t?.kind === "new-category" && await _g(this.hass, {
+			}) : t?.kind === "new-category" && await n_(this.hass, {
 				packages: n,
 				category: {
 					name: t.name.trim(),
@@ -7717,7 +7761,7 @@ s_ = 8, c_ = class extends b {
 	hits() {
 		let e = this.query.trim();
 		if (!e) return _;
-		let t = (t) => !!t && W(t, e), n = this.products.filter((e) => t(e.name) || t(e.brand)).slice(0, s_), r = (this.md?.categories ?? []).filter((e) => t(e.name)).slice(0, s_), i = ud({ name: e });
+		let t = (t) => !!t && W(t, e), n = this.products.filter((e) => t(e.name) || t(e.brand)).slice(0, u_), r = (this.md?.categories ?? []).filter((e) => t(e.name)).slice(0, u_), i = ud({ name: e });
 		return h`<ul>
       ${n.map((e) => this.hit("shopping-hit", e.name, [e.brand, this.path(e.category_id)].filter(Boolean).join(" · "), {
 			kind: "product",
@@ -7835,9 +7879,9 @@ s_ = 8, c_ = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-shopping-add", c_);
+customElements.define("home-inventory-shopping-add", d_);
 // src/shopping-recipe-dialog.ts
-var l_ = class extends b {
+var f_ = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7861,9 +7905,9 @@ var l_ = class extends b {
 		}, this.error = "", this.active = !0, await this.updateComplete, this.renderRoot.querySelector("dialog").showModal(), this.renderRoot.querySelector("dialog input")?.focus();
 	}
 	async request(e, t) {
-		let n = (await n_(this.hass)).find((t) => t.recipe_id === e.id), r = t ?? n?.servings ?? e.servings;
+		let n = (await a_(this.hass)).find((t) => t.recipe_id === e.id), r = t ?? n?.servings ?? e.servings;
 		if (e.ingredients.some((e) => e.optional)) return this.open(e, r, n?.optional);
-		await r_(this.hass, e.id, r, []), this.dispatchEvent(new CustomEvent("home-inventory-saved", {
+		await o_(this.hass, e.id, r, []), this.dispatchEvent(new CustomEvent("home-inventory-saved", {
 			bubbles: !0,
 			composed: !0
 		}));
@@ -7875,7 +7919,7 @@ var l_ = class extends b {
 	async save(e) {
 		if (e.preventDefault(), !Object.keys(this.errors()).length) {
 			try {
-				await r_(this.hass, this.recipe.id, this.servings, [...this.chosen]);
+				await o_(this.hass, this.recipe.id, this.servings, [...this.chosen]);
 			} catch (e) {
 				this.error = await L(this.hass, e);
 				return;
@@ -7937,9 +7981,9 @@ var l_ = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-shopping-recipe-dialog", l_);
+customElements.define("home-inventory-shopping-recipe-dialog", f_);
 // src/shopping-recipes.ts
-var u_ = class extends b {
+var p_ = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -7955,7 +7999,7 @@ var u_ = class extends b {
 	}
 	async load() {
 		try {
-			[this.list, this.recipes] = await Promise.all([n_(this.hass), ao(this.hass)]), this.error = "";
+			[this.list, this.recipes] = await Promise.all([a_(this.hass), ao(this.hass)]), this.error = "";
 		} catch (e) {
 			this.error = await L(this.hass, e);
 		}
@@ -7967,7 +8011,7 @@ var u_ = class extends b {
 	async removeEntry(e) {
 		if (await mi(e.name)) {
 			try {
-				await i_(this.hass, e.recipe_id);
+				await s_(this.hass, e.recipe_id);
 			} catch (e) {
 				this.error = await L(this.hass, e);
 				return;
@@ -8026,9 +8070,9 @@ var u_ = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-shopping-recipes", u_);
+customElements.define("home-inventory-shopping-recipes", p_);
 // src/shopping-view.ts
-var d_ = class extends b {
+var m_ = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -8061,7 +8105,7 @@ var d_ = class extends b {
 	}
 	async load(e = !1) {
 		try {
-			[this.items, this.cats] = await Promise.all([hg(this.hass), N(this.hass).then((e) => e.categories)]), e || (this.error = "");
+			[this.items, this.cats] = await Promise.all([e_(this.hass), N(this.hass).then((e) => e.categories)]), e || (this.error = "");
 		} catch (e) {
 			this.error = await L(this.hass, e);
 		}
@@ -8069,7 +8113,7 @@ var d_ = class extends b {
 	async check(e, t) {
 		this.error = "";
 		try {
-			e.manual ? await e_(this.hass, e.id, { done: t }) : e.key ? await a_(this.hass, e.key, t) : await gg(this.hass, e, t);
+			e.manual ? await r_(this.hass, e.id, { done: t }) : e.key ? await c_(this.hass, e.key, t) : await t_(this.hass, e, t);
 		} catch (e) {
 			return this.error = await L(this.hass, e), this.load(!0);
 		}
@@ -8079,7 +8123,7 @@ var d_ = class extends b {
 		if (await mi(e.name)) {
 			this.error = "";
 			try {
-				await t_(this.hass, e.id);
+				await i_(this.hass, e.id);
 			} catch (e) {
 				return this.error = await L(this.hass, e), this.load(!0);
 			}
@@ -8126,7 +8170,7 @@ var d_ = class extends b {
         <input
           type="checkbox"
           data-testid="shopping-check"
-          .checked=${mg(e.done)}
+          .checked=${_g(e.done)}
           @change=${(t) => this.check(e, t.target.checked)}
         />
         <span class="what">
@@ -8202,7 +8246,7 @@ var d_ = class extends b {
 	static {
 		this.styles = [
 			S,
-			o_,
+			l_,
 			s`
       .bar {
         display: flex;
@@ -8230,9 +8274,9 @@ var d_ = class extends b {
 		];
 	}
 };
-customElements.define("home-inventory-shopping", d_);
+customElements.define("home-inventory-shopping", m_);
 // src/form-fields.ts
-var f_ = (e) => h`<label>
+var h_ = (e) => h`<label>
     <span class="lbl">${e.label}</span>
     <span class="num">
       <input
@@ -8248,7 +8292,7 @@ var f_ = (e) => h`<label>
       ${e.unit}
     </span>
     ${O(e.err, e.testid)}
-  </label>`, p_ = (e) => h`<label>
+  </label>`, g_ = (e) => h`<label>
     <span class="lbl">${e.label}</span>
     <input
       type="date"
@@ -8265,11 +8309,11 @@ var f_ = (e) => h`<label>
     ${O(e.err, e.testid)}
   </label>`, 
 // src/preserve.ts
-Q = (e, t, n) => x(e === "drying" ? `drying.${t}` : e === "leftover" ? `leftovers.${t}` : `canning.${t}`, n), m_ = () => [
+Q = (e, t, n) => x(e === "drying" ? `drying.${t}` : e === "leftover" ? `leftovers.${t}` : `canning.${t}`, n), __ = () => [
 	"canning",
 	"drying",
 	"leftover"
-].filter((e) => R(e === "leftover" ? "leftovers" : e)), h_ = (e, t, n) => t === "drying" ? `${H(e, n / 60)} ${x("drying.hours_unit")}` : `${n} ${x("recipes.minutes_unit")}`, g_ = (e) => e.kind === "drying" ? f_({
+].filter((e) => R(e === "leftover" ? "leftovers" : e)), e1 = (e, t, n) => t === "drying" ? `${H(e, n / 60)} ${x("drying.hours_unit")}` : `${n} ${x("recipes.minutes_unit")}`, t1 = (e) => e.kind === "drying" ? h_({
 	testid: e.testid,
 	label: x("recipes.field.canning_minutes"),
 	unit: x("drying.hours_unit"),
@@ -8277,7 +8321,7 @@ Q = (e, t, n) => x(e === "drying" ? `drying.${t}` : e === "leftover" ? `leftover
 	value: e.minutes == null ? null : e.minutes / 60,
 	err: e.err && x("valid.drying_hours"),
 	onChange: (t) => e.onChange(t == null ? null : Math.round(t * 60))
-}) : f_({
+}) : h_({
 	testid: e.testid,
 	label: x("recipes.field.canning_minutes"),
 	unit: x("recipes.minutes_unit"),
@@ -8286,7 +8330,7 @@ Q = (e, t, n) => x(e === "drying" ? `drying.${t}` : e === "leftover" ? `leftover
 	onChange: e.onChange
 }), 
 // src/recipes-styles.ts
-__ = s`
+n1 = s`
   .bar {
     display: flex;
     gap: 8px;
@@ -8378,13 +8422,13 @@ __ = s`
   }
 `, 
 // src/recipe-steps.ts
-e1 = 2e3, t1 = (e) => e.flatMap((e) => [...e.section ? [{
+r1 = 2e3, i1 = (e) => e.flatMap((e) => [...e.section ? [{
 	kind: "head",
 	text: e.section
 }] : [], {
 	kind: "step",
 	text: e.text
-}]), n1 = (e) => {
+}]), a1 = (e) => {
 	let t = [], n = null;
 	for (let r of e) {
 		let e = r.text.trim();
@@ -8394,7 +8438,7 @@ e1 = 2e3, t1 = (e) => e.flatMap((e) => [...e.section ? [{
 		}), n = null));
 	}
 	return t;
-}, r1 = (e, t = (e) => e.text) => {
+}, o1 = (e, t = (e) => e.text) => {
 	let n = [];
 	return e.forEach((e, t) => {
 		(e.section || !n.length) && n.push({
@@ -8406,17 +8450,17 @@ e1 = 2e3, t1 = (e) => e.flatMap((e) => [...e.section ? [{
         <ol class="steps" start=${e.first + 1}>
           ${e.steps.map((n, r) => h`<li data-testid="recipe-step">${t(n, e.first + r)}</li>`)}
         </ol>`)}`;
-}, i1 = (e) => +!!e.diet + e.without.length, a1 = (e, t) => {
+}, s1 = (e) => +!!e.diet + e.without.length, c1 = (e, t) => {
 	let n = e.diet;
 	return n ? t.diet && !(n.diet === "vegan" || t.diet === "vegetarian" && n.diet === "vegetarian") ? !1 : t.without.every((e) => n.allergens_known && !n.contains.includes(e)) : !0;
-}, o1 = (e, t) => {
+}, l1 = (e, t) => {
 	let n = e.optional.find((e) => e.text === t);
 	return n ? [((e, t) => t != null && (e == null || mo.indexOf(e) > mo.indexOf(t)))(n.diet, e.diet) ? n.diet == null ? x("diet.missing") : x(n.diet === "none" ? "diet.not_vegetarian" : "diet.not_vegan") : "", n.contains.length ? x("allergens.contains", { list: us(n.contains.join(",")) }) : ""].filter(Boolean).join(", ") : "";
-}, s1 = (e) => {
+}, u1 = (e) => {
 	let t = e.diet, n = [
 		t.diet ? x(`diet.${t.diet}`) : "",
 		t.contains.length ? x("allergens.contains", { list: us(t.contains.join(",")) }) : t.allergens_known ? x("allergens.none") : "",
-		t.optional.length ? x("recipes.diet.optional", { list: t.optional.map((e) => `${e.text} (${o1(t, e.text)})`).join(", ") }) : ""
+		t.optional.length ? x("recipes.diet.optional", { list: t.optional.map((e) => `${e.text} (${l1(t, e.text)})`).join(", ") }) : ""
 	].filter(Boolean);
 	return h`<span class="detail" data-testid="recipe-diet"
       >${n.length ? n.join(" · ") : x("diet.unknown")}</span
@@ -8425,7 +8469,7 @@ e1 = 2e3, t1 = (e) => e.flatMap((e) => [...e.section ? [{
           >` : _}`;
 }, 
 // src/receipt-button.ts
-c1, l1 = class extends b {
+d1, f1 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -8441,7 +8485,7 @@ c1, l1 = class extends b {
 		super(), this.available = !1, this.note = "", this.busy = !1;
 	}
 	connectedCallback() {
-		super.connectedCallback(), (c1 ??= to(this.hass).then((e) => e.receipt, () => !1)).then((e) => this.available = e);
+		super.connectedCallback(), (d1 ??= to(this.hass).then((e) => e.receipt, () => !1)).then((e) => this.available = e);
 	}
 	async run() {
 		this.busy = !0;
@@ -8470,22 +8514,22 @@ c1, l1 = class extends b {
             >` : _}` : _;
 	}
 };
-customElements.define("home-inventory-receipt-button", l1);
+customElements.define("home-inventory-receipt-button", f1);
 // src/recipe-output.ts
-var u1 = (e) => `${e.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "recipe"}.json`, d1 = async (e, t, n) => {
+var p1 = (e) => `${e.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "recipe"}.json`, m1 = async (e, t, n) => {
 	try {
-		sc(await po(e, n?.id), n ? u1(n.name) : x("recipes.export_all_file"));
+		sc(await po(e, n?.id), n ? p1(n.name) : x("recipes.export_all_file"));
 	} catch (n) {
 		t(await L(e, n));
 	}
-}, f1 = "\n@media screen { #hi-print { display: none; } }\n@media print {\n  body > * { display: none !important; }\n  body > #hi-print { display: block !important; color: #000; background: #fff; font: 12pt/1.4 sans-serif; }\n  #hi-print h1 { font-size: 20pt; margin: 0 0 4pt; }\n  #hi-print h2 { font-size: 14pt; margin: 14pt 0 4pt; }\n  #hi-print h3 { font-size: 12pt; margin: 8pt 0 2pt; }\n  #hi-print li { break-inside: avoid; margin-bottom: 3pt; }\n}", p1 = (e, t, n) => {
+}, h1 = "\n@media screen { #hi-print { display: none; } }\n@media print {\n  body > * { display: none !important; }\n  body > #hi-print { display: block !important; color: #000; background: #fff; font: 12pt/1.4 sans-serif; }\n  #hi-print h1 { font-size: 20pt; margin: 0 0 4pt; }\n  #hi-print h2 { font-size: 14pt; margin: 14pt 0 4pt; }\n  #hi-print h3 { font-size: 12pt; margin: 8pt 0 2pt; }\n  #hi-print li { break-inside: avoid; margin-bottom: 3pt; }\n}", g1 = (e, t, n) => {
 	let r = (e, t, n) => {
 		let r = document.createElement(e);
 		return t && (r.textContent = t), n?.appendChild(r), r;
 	};
 	document.getElementById("hi-print")?.remove();
 	let i = r("div");
-	i.id = "hi-print", r("style", f1, i), r("h1", e.name, i), r("p", `${x("recipes.servings")}: ${t}`, i), r("h2", x("recipes.ingredients"), i);
+	i.id = "hi-print", r("style", h1, i), r("h1", e.name, i), r("p", `${x("recipes.servings")}: ${t}`, i), r("h2", x("recipes.ingredients"), i);
 	let a = r("ul", void 0, i);
 	if (n.forEach((e) => r("li", e, a)), e.steps.length) {
 		r("h2", x("recipes.instructions"), i);
@@ -8502,11 +8546,11 @@ var u1 = (e) => `${e.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "
 	}
 }, 
 // src/recipe-detail.ts
-m1 = (e, t, n, r) => {
+_1 = (e, t, n, r) => {
 	if (n.amount == null) return "";
 	let i = n.amount * r, a = t.units.find((e) => e.id === n.unit_id), o = G(e, i, a?.symbol), s = a?.recipe_only ? t.units.find((e) => e.id === a.base_unit_id) : void 0;
 	return !a || !s ? o : `${o} (${x("recipes.approx", { what: G(e, i * a.factor / s.factor, s.symbol) })})`;
-}, h1 = (e, t) => {
+}, e0 = (e, t) => {
 	let n = t.unit_symbol ?? "";
 	switch (t.status) {
 		case "missing": return t.need == null ? x("recipes.status.missing_plain") : x("recipes.status.missing", { what: G(e, t.missing ?? 0, n) });
@@ -8520,9 +8564,9 @@ m1 = (e, t, n, r) => {
 		case "unmatched": return x("recipes.status.unmatched");
 		default: return x("recipes.status.available");
 	}
-}, g1 = (e) => {
+}, t0 = (e) => {
 	let t = e.recipe, n = e.ingredients.map((n) => [
-		m1(e.hass, e.md, n, e.servings / t.servings),
+		_1(e.hass, e.md, n, e.servings / t.servings),
 		e.md.categories.find((e) => e.id === n.category_id)?.name ?? n.text,
 		n.note ? `(${n.note})` : "",
 		n.optional ? `(${x("recipes.optional")})` : ""
@@ -8556,14 +8600,14 @@ m1 = (e, t, n, r) => {
     <ul class="ings">
       ${e.ingredients.map((n) => h`<li data-testid="ingredient-row" class="ing">
             <span class="what">
-              ${[m1(e.hass, e.md, n, e.servings / t.servings), e.md.categories.find((e) => e.id === n.category_id)?.name ?? n.text].filter(Boolean).join(" ")}
+              ${[_1(e.hass, e.md, n, e.servings / t.servings), e.md.categories.find((e) => e.id === n.category_id)?.name ?? n.text].filter(Boolean).join(" ")}
               ${n.note ? h`<span class="detail">${n.note}</span>` : _}
               ${n.optional ? h`<span class="detail">${x("recipes.optional")}</span>` : _}
-              ${n.optional && R("diet") && o1(t.diet, n.text) ? h`<span class="detail" data-testid="ingredient-diet"
-                      >${o1(t.diet, n.text)}</span
+              ${n.optional && R("diet") && l1(t.diet, n.text) ? h`<span class="detail" data-testid="ingredient-diet"
+                      >${l1(t.diet, n.text)}</span
                     >` : _}
             </span>
-            <span class="st ${n.status}" data-testid="ingredient-status">${h1(e.hass, n)}</span>
+            <span class="st ${n.status}" data-testid="ingredient-status">${e0(e.hass, n)}</span>
           </li>`)}
     </ul>
     <p class="shopping">
@@ -8581,14 +8625,14 @@ m1 = (e, t, n, r) => {
       ${((e) => h`<button
       type="button"
       data-testid="recipe-export"
-      @click=${() => d1(e.hass, e.onError, e.recipe)}
+      @click=${() => m1(e.hass, e.onError, e.recipe)}
     >
       ${w(ar)} ${x("recipes.export")}
     </button>
     <button
       type="button"
       data-testid="recipe-print-browser"
-      @click=${() => p1(e.recipe, e.servings, e.ingredients)}
+      @click=${() => g1(e.recipe, e.servings, e.ingredients)}
     >
       ${w(hr)} ${x("recipes.print_pdf")}
     </button>`)({
@@ -8617,10 +8661,10 @@ m1 = (e, t, n, r) => {
 		name: t.canning_product ?? "",
 		jars: t.servings
 	})}
-            ${t.canning_temp == null ? "" : `· ${t.canning_temp} °C, ${h_(e.hass, t.canning_kind, t.canning_minutes ?? 0)}`}
+            ${t.canning_temp == null ? "" : `· ${t.canning_temp} °C, ${e1(e.hass, t.canning_kind, t.canning_minutes ?? 0)}`}
           </p>` : _}
     ${t.steps.length ? h`<h3>${x("recipes.instructions")}</h3>
-            ${r1(t.steps)}
+            ${o1(t.steps)}
             <p>
               <button type="button" data-testid="recipe-cook" @click=${e.onCook}>
                 ${x("cook.open")}
@@ -8635,15 +8679,15 @@ m1 = (e, t, n, r) => {
   </div>`;
 }, 
 // src/ingredient-errors.ts
-_1 = (e) => e.category_id == null && !e.text.trim() && e.amount == null && !e.note?.trim(), e0 = (e) => e.map((e) => {
+n0 = (e) => e.category_id == null && !e.text.trim() && e.amount == null && !e.note?.trim(), r0 = (e) => e.map((e) => {
 	let t = {};
-	return _1(e) || (!e.text.trim() && e.category_id == null && (t.text = x("valid.ingredient_what")), e.amount != null && !(e.amount > 0) ? t.amount = x("valid.positive") : e.amount != null && e.unit_id == null && (t.pair = e.unit_hint ? x("recipes.ingredient.unit_unknown", { unit: e.unit_hint }) : x("valid.amount_pair"))), t;
+	return n0(e) || (!e.text.trim() && e.category_id == null && (t.text = x("valid.ingredient_what")), e.amount != null && !(e.amount > 0) ? t.amount = x("valid.positive") : e.amount != null && e.unit_id == null && (t.pair = e.unit_hint ? x("recipes.ingredient.unit_unknown", { unit: e.unit_hint }) : x("valid.amount_pair"))), t;
 }), 
 // src/recipe-ai.ts
-t0 = (e, t, n, r) => ({
+i0 = (e, t, n, r) => ({
 	name: e.trim() || "-",
 	servings: t ?? 1,
-	steps: n1(n),
+	steps: a1(n),
 	ingredients: r.map((e) => ({
 		category_id: e.category_id,
 		amount: e.amount,
@@ -8653,7 +8697,7 @@ t0 = (e, t, n, r) => ({
 		line: e.line ?? null,
 		learned: !!e.learned
 	}))
-}), n0 = (e, t, n, r, i) => {
+}), a0 = (e, t, n, r, i) => {
 	let a = [...r.ingredients], o = 0;
 	for (let n of e.ingredients) {
 		let e = t[n.index], r = a.findIndex((t) => e && t.line === e.line && t.source_text === e.source_text), s = a[r];
@@ -8681,7 +8725,7 @@ t0 = (e, t, n, r) => ({
 			}
 		}, o++;
 	}
-	let s = JSON.stringify(r.steps) === JSON.stringify(n), c = e.steps && s ? t1(e.steps) : r.steps, l = {
+	let s = JSON.stringify(r.steps) === JSON.stringify(n), c = e.steps && s ? i1(e.steps) : r.steps, l = {
 		kind: "changed",
 		ingredients: o,
 		prevSteps: c === r.steps ? void 0 : r.steps
@@ -8691,7 +8735,7 @@ t0 = (e, t, n, r) => ({
 		steps: c,
 		state: o || l.prevSteps ? l : { kind: "ok" }
 	};
-}, r0 = (e, t) => {
+}, o0 = (e, t) => {
 	switch (e.kind) {
 		case "running": return h`<div class="ai" role="status" data-testid="ai-status">
         <progress aria-label=${x("recipes.ai.running")}></progress>
@@ -8716,7 +8760,7 @@ t0 = (e, t, n, r) => ({
       </div>`;
 		default: return _;
 	}
-}, i0 = (e) => {
+}, s0 = (e) => {
 	let t = e.ai;
 	return {
 		ai: void 0,
@@ -8730,7 +8774,7 @@ t0 = (e, t, n, r) => ({
 			unit_hint: t.beforeHint
 		} : {}
 	};
-}, a0 = (e, t, n, r) => {
+}, c0 = (e, t, n, r) => {
 	let i = e.ai;
 	if (!i) return _;
 	let a = n.find((e) => e.id === i.beforeUnit)?.symbol ?? i.beforeHint, o = [i.cat ? i.beforeText : null, i.unit ? a : null].filter(Boolean);
@@ -8743,13 +8787,13 @@ t0 = (e, t, n, r) => ({
 		reason: i.reason,
 		before: o.join(", ") || "–"
 	})}
-    <button type="button" data-testid="ingredient-ai-undo" @click=${() => r(i0(e))}>
+    <button type="button" data-testid="ingredient-ai-undo" @click=${() => r(s0(e))}>
       ${x("recipes.ai.undo")}
     </button>
   </div>`;
 }, 
 // src/ingredient-pick.ts
-o0 = 8, s0 = class extends b {
+l0 = 8, u0 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -8801,7 +8845,7 @@ o0 = 8, s0 = class extends b {
 	}
 	hits(e) {
 		let t = (e) => this.categories.some((t) => t.parent_id === e.id), n = this.foods().filter((t) => W(t.name, e)).sort((e, n) => Number(t(e)) - Number(t(n))).map((e) => ({ cat: e })), r = this.products.filter((e) => !n.some((t) => t.cat.id === e.cat.id));
-		return [...n, ...r].slice(0, o0);
+		return [...n, ...r].slice(0, l0);
 	}
 	hit(e) {
 		let t = as(this.categories, e.cat.parent_id), n = [e.via ? x("recipes.ingredient.via", { name: e.via }) : "", t].filter(Boolean).join(" · ");
@@ -8877,9 +8921,9 @@ o0 = 8, s0 = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-ingredient-pick", s0);
+customElements.define("home-inventory-ingredient-pick", u0);
 // src/unit-add-dialog.ts
-var c0 = class extends b {
+var d0 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -8954,9 +8998,9 @@ var c0 = class extends b {
 		this.styles = [S];
 	}
 };
-customElements.define("home-inventory-unit-add-dialog", c0);
+customElements.define("home-inventory-unit-add-dialog", d0);
 // src/recipe-ingredients.ts
-var l0 = class extends b {
+var f0 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -9068,7 +9112,7 @@ var l0 = class extends b {
       ${e.line ? h`<div class="orig" data-testid="ingredient-line">
               ${x("recipes.ingredient.line", { line: e.line })}
             </div>` : _}
-      ${a0(e, this.categories, this.units, (e) => this.set(t, e))}
+      ${c0(e, this.categories, this.units, (e) => this.set(t, e))}
       <label>
         <span class="lbl">${x("recipes.ingredient.note")}</span>
         <input
@@ -9111,7 +9155,7 @@ var l0 = class extends b {
     </li>`;
 	}
 	render() {
-		let e = e0(this.value);
+		let e = r0(this.value);
 		return h`<home-inventory-unit-add-dialog
         .hass=${this.hass}
         @unit-added=${(e) => this.unitAdded(e)}
@@ -9181,9 +9225,9 @@ var l0 = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-recipe-ingredients", l0);
+customElements.define("home-inventory-recipe-ingredients", f0);
 // src/product-input.ts
-function u0(e) {
+function p0(e) {
 	let t = `${e.testid}-product`, n = e.products.some((t) => t.name === e.name.trim()), r = !!e.name.trim() && !n;
 	return h`<label>
       <span class="lbl">${e.label}</span>
@@ -9212,7 +9256,7 @@ function u0(e) {
           </div>` : _}`;
 }
 // src/recipe-steps-editor.ts
-var d0 = (e) => e.text.length > (e.kind === "head" ? 100 : 2e3) ? x("valid.too_long", { n: e.kind === "head" ? 100 : e1 }) : void 0, f0 = class extends b {
+var m0 = (e) => e.text.length > (e.kind === "head" ? 100 : 2e3) ? x("valid.too_long", { n: e.kind === "head" ? 100 : r1 }) : void 0, h0 = class extends b {
 	static {
 		this.properties = { value: { attribute: !1 } };
 	}
@@ -9250,7 +9294,7 @@ var d0 = (e) => e.text.length > (e.kind === "head" ? 100 : 2e3) ? x("valid.too_l
 		return h`<span class="lbl">${x("recipes.instructions")}</span>
       <ol>
         ${this.value.map((n, r) => {
-			let i = n.kind === "head" ? x("recipes.steps.head") : x("recipes.steps.step", { n: ++e }), a = d0(n), o = (e) => this.emit(this.value.map((t, n) => n === r ? {
+			let i = n.kind === "head" ? x("recipes.steps.head") : x("recipes.steps.step", { n: ++e }), a = m0(n), o = (e) => this.emit(this.value.map((t, n) => n === r ? {
 				...t,
 				text: e.target.value
 			} : t));
@@ -9332,12 +9376,12 @@ var d0 = (e) => e.text.length > (e.kind === "head" ? 100 : 2e3) ? x("valid.too_l
     `];
 	}
 };
-customElements.define("home-inventory-recipe-steps", f0);
+customElements.define("home-inventory-recipe-steps", h0);
 // src/recipe-draft.ts
-var p0 = (e) => ({
+var g0 = (e) => ({
 	name: e?.name ?? "",
 	servings: e?.servings ?? 4,
-	steps: e?.steps?.length ? t1(e.steps) : (e?.instructions ?? "").split(/\n\s*\n/).map((e) => e.trim()).filter(Boolean).map((e) => ({
+	steps: e?.steps?.length ? i1(e.steps) : (e?.instructions ?? "").split(/\n\s*\n/).map((e) => e.trim()).filter(Boolean).map((e) => ({
 		kind: "step",
 		text: e
 	})),
@@ -9360,12 +9404,12 @@ var p0 = (e) => ({
 		source_text: e.source_text ?? null,
 		learned: e.learned
 	}))
-}), m0 = (e, t) => {
+}), _0 = (e, t) => {
 	let n = t?.find((t) => t.name === e.product.trim());
 	return {
 		name: e.name.trim(),
 		servings: e.servings,
-		steps: n1(e.steps),
+		steps: a1(e.steps),
 		source_url: e.source_url.trim() || null,
 		image_url: e.image_url.trim() || null,
 		...t ? {
@@ -9376,7 +9420,7 @@ var p0 = (e) => ({
 			canning_temp: e.canning_temp,
 			canning_minutes: e.canning_minutes
 		} : {},
-		ingredients: e.ingredients.filter((e) => !_1(e)).map((e) => ({
+		ingredients: e.ingredients.filter((e) => !n0(e)).map((e) => ({
 			category_id: e.category_id,
 			amount: e.amount,
 			unit_id: e.amount == null ? null : e.unit_id,
@@ -9390,7 +9434,7 @@ var p0 = (e) => ({
 	};
 }, 
 // src/recipe-dialog.ts
-h0 = class extends b {
+ev = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -9404,16 +9448,16 @@ h0 = class extends b {
 		return !!this.kind;
 	}
 	constructor() {
-		super(), this.aiRun = 0, this.initial = "", this.products = [], this.draft = p0(), this.active = !1, this.error = "", this.ai = { kind: "none" };
+		super(), this.aiRun = 0, this.initial = "", this.products = [], this.draft = g0(), this.active = !1, this.error = "", this.ai = { kind: "none" };
 	}
 	async open(e, t, n, r) {
-		this.md = e, this.recipe = t, this.kind = t?.canning_product_id == null ? r : t.canning_kind, r && (this.products = await _a(this.hass).catch(() => [])), this.draft = p0(t ?? n), this.initial = JSON.stringify(n ? p0() : this.draft), this.error = "", this.ai = { kind: "none" }, this.aiRun++, this.active = !0, await this.updateComplete, this.renderRoot.querySelector("dialog").showModal(), this.renderRoot.querySelector("dialog input")?.focus(), n && z("ai_recipe_check") && this.check();
+		this.md = e, this.recipe = t, this.kind = t?.canning_product_id == null ? r : t.canning_kind, r && (this.products = await _a(this.hass).catch(() => [])), this.draft = g0(t ?? n), this.initial = JSON.stringify(n ? g0() : this.draft), this.error = "", this.ai = { kind: "none" }, this.aiRun++, this.active = !0, await this.updateComplete, this.renderRoot.querySelector("dialog").showModal(), this.renderRoot.querySelector("dialog input")?.focus(), n && z("ai_recipe_check") && this.check();
 	}
 	async check() {
 		let e = ++this.aiRun, t = this.draft, n = t.ingredients;
 		this.ai = { kind: "running" };
 		try {
-			let r = t.source_url.trim(), i = t0(t.name, t.servings, t.steps, n), a = await uo(this.hass, r ? {
+			let r = t.source_url.trim(), i = i0(t.name, t.servings, t.steps, n), a = await uo(this.hass, r ? {
 				...i,
 				source_url: r
 			} : i);
@@ -9422,7 +9466,7 @@ h0 = class extends b {
 				this.ai = { kind: a.status === "ok" ? "ok" : "none" };
 				return;
 			}
-			let o = n0(a, n, t.steps, this.draft, this.md);
+			let o = a0(a, n, t.steps, this.draft, this.md);
 			this.draft = {
 				...this.draft,
 				ingredients: o.ingredients,
@@ -9441,7 +9485,7 @@ h0 = class extends b {
 		let n = e.canning_temp, r = e.canning_minutes;
 		return n != null && !(Number.isInteger(n) && n >= 1 && n <= 200) ? t.canning_temp = x("valid.canning_temp") : n == null && r != null && (t.canning_temp = x("valid.required")), r != null && !(Number.isInteger(r) && r >= 1 && r <= 1440) ? t.canning_minutes = x("valid.canning_minutes") : r == null && n != null && (t.canning_minutes = x("valid.required")), {
 			e: t,
-			bad: e0(e.ingredients).some((e) => Object.keys(e).length) || e.steps.some((e) => d0(e))
+			bad: r0(e.ingredients).some((e) => Object.keys(e).length) || e.steps.some((e) => m0(e))
 		};
 	}
 	async save(e) {
@@ -9452,7 +9496,7 @@ h0 = class extends b {
 		try {
 			await co(this.hass, {
 				...this.recipe ? { id: this.recipe.id } : {},
-				...m0(r, this.canningMode ? this.products : null),
+				..._0(r, this.canningMode ? this.products : null),
 				...this.kind ? { canning_kind: this.kind } : {}
 			});
 		} catch (e) {
@@ -9481,7 +9525,7 @@ h0 = class extends b {
     </label>`;
 	}
 	canning(e, t, n) {
-		return e === "canning_minutes" ? g_({
+		return e === "canning_minutes" ? t1({
 			kind: this.kind,
 			testid: "recipe-canning_minutes",
 			minutes: this.draft.canning_minutes,
@@ -9490,7 +9534,7 @@ h0 = class extends b {
 				...this.draft,
 				canning_minutes: e
 			}
-		}) : f_({
+		}) : h_({
 			testid: `recipe-${e}`,
 			label: x(`recipes.field.${e}`),
 			unit: t,
@@ -9507,7 +9551,7 @@ h0 = class extends b {
 		let { e, bad: t } = this.errors(), n = this.draft;
 		return E({
 			title: this.recipe ? x("common.edit_name", { name: this.recipe.name }) : this.kind ? Q(this.kind, "recipe_add") : x("recipes.add"),
-			body: h`${r0(this.ai, {
+			body: h`${o0(this.ai, {
 				onSkip: () => {
 					this.aiRun++, this.ai = { kind: "skipped" };
 				},
@@ -9522,7 +9566,7 @@ h0 = class extends b {
 				}
 			})}
         ${this.text("name", x("common.name"), e.name)}
-        ${this.canningMode ? u0({
+        ${this.canningMode ? p0({
 				testid: "recipe",
 				label: x("canning.recipe_makes"),
 				hass: this.hass,
@@ -9609,13 +9653,13 @@ h0 = class extends b {
 		this.styles = [S, di];
 	}
 };
-customElements.define("home-inventory-recipe-dialog", h0);
+customElements.define("home-inventory-recipe-dialog", ev);
 // src/recipe-import.ts
-var g0 = [
+var tv = [
 	"url",
 	"text",
 	"photo"
-], _0 = () => g0.filter((e) => z(e === "url" ? "recipe_url" : "ai_import")), ev = 2e4, tv = class extends b {
+], nv = () => tv.filter((e) => z(e === "url" ? "recipe_url" : "ai_import")), rv = 2e4, iv = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -9632,7 +9676,7 @@ var g0 = [
 		super(), this.active = !1, this.source = "url", this.url = "", this.text = "", this.photo = "", this.busy = !1, this.error = "";
 	}
 	async open() {
-		this.source = _0()[0] ?? "url", this.url = this.text = this.photo = "", this.error = "", this.busy = !1, this.active = !0, await this.updateComplete, this.renderRoot.querySelector("dialog").showModal(), this.focusField();
+		this.source = nv()[0] ?? "url", this.url = this.text = this.photo = "", this.error = "", this.busy = !1, this.active = !0, await this.updateComplete, this.renderRoot.querySelector("dialog").showModal(), this.focusField();
 	}
 	async focusField() {
 		await this.updateComplete, this.renderRoot.querySelector("dialog input, dialog textarea")?.focus();
@@ -9672,7 +9716,7 @@ var g0 = [
 	}
 	switcher() {
 		return h`<div class="sources" role="group" aria-label=${x("recipes.import.source")}>
-      ${_0().map((e) => h`<button
+      ${nv().map((e) => h`<button
             type="button"
             data-testid=${`recipe-import-source-${e}`}
             aria-pressed=${e === this.source}
@@ -9690,7 +9734,7 @@ var g0 = [
         <span class="lbl">${x("recipes.import.text")}</span>
         <textarea
           rows="8"
-          maxlength=${ev}
+          maxlength=${rv}
           data-testid="recipe-import-text"
           aria-invalid=${!!e}
           .value=${this.text}
@@ -9739,7 +9783,7 @@ var g0 = [
 		let e = this.errors();
 		return h`${E({
 			title: x("recipes.import.title"),
-			body: h`${_0().length > 1 ? this.switcher() : _} ${this.field(e)}
+			body: h`${nv().length > 1 ? this.switcher() : _} ${this.field(e)}
         ${this.busy ? h`<div class="busy" role="status" data-testid="recipe-import-busy">
                 <progress aria-label=${x("recipes.import.busy")}></progress>
                 <span
@@ -9821,27 +9865,27 @@ var g0 = [
     `];
 	}
 };
-customElements.define("home-inventory-recipe-import", tv);
+customElements.define("home-inventory-recipe-import", iv);
 // src/api-plan.ts
-var nv = (e, t, n) => e.callWS({
+var av = (e, t, n) => e.callWS({
 	type: "home_inventory/meal_plan",
 	start: t,
 	end: n
-}), rv = (e, t) => e.callWS({
+}), ov = (e, t) => e.callWS({
 	type: "home_inventory/meal_save",
 	data: t
-}), iv = (e, t, n, r) => e.callWS({
+}), sv = (e, t, n, r) => e.callWS({
 	type: "home_inventory/meal_shift",
 	day: t,
 	slot: n,
 	apply: r
-}), av = (e, t, n) => e.callWS({
+}), cv = (e, t, n) => e.callWS({
 	type: "home_inventory/plan_to_shopping_list",
 	start: t,
 	end: n
 }), 
 // src/meal-dialog.ts
-ov = class extends b {
+lv = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -9876,7 +9920,7 @@ ov = class extends b {
 		if (e.preventDefault(), Object.keys(this.errors()).length) return;
 		let t = this.draft, n = t.text.trim();
 		try {
-			await rv(this.hass, {
+			await ov(this.hass, {
 				...this.meal ? { id: this.meal.id } : {},
 				day: t.day,
 				slot: t.slot,
@@ -9982,9 +10026,9 @@ ov = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-meal-dialog", ov);
+customElements.define("home-inventory-meal-dialog", lv);
 // src/cooked-row.ts
-var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv = (e) => ({
+var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), uv = (e) => ({
 	product_id: e.product_id,
 	batch_id: e.batch_id,
 	packages: e.packages,
@@ -9992,28 +10036,28 @@ var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv =
 	used_up: e.used_up,
 	remaining: e.remaining ?? null,
 	action: e.action
-}), cv = (e) => !e.opened && !e.frozen, lv = (e) => e.reduce((e, t) => e + t.packages, 0), uv = (e) => e.action === "open" ? $(e).batches.filter(cv) : e.action === "reduce" ? $(e).batches.filter((e) => e.opened) : $(e).batches, dv = (e) => {
+}), dv = (e) => !e.opened && !e.frozen, fv = (e) => e.reduce((e, t) => e + t.packages, 0), pv = (e) => e.action === "open" ? $(e).batches.filter(dv) : e.action === "reduce" ? $(e).batches.filter((e) => e.opened) : $(e).batches, mv = (e) => {
 	let t = $(e).batches.filter((e) => e.opened), n = t.filter((e) => e.remaining < 1).sort((e, t) => Number(e.expires_on == null) - Number(t.expires_on == null) || (e.expires_on ?? "").localeCompare(t.expires_on ?? "") || e.remaining - t.remaining);
 	return n.length ? n : t.slice(0, 1);
-}, fv = (e) => $(e).batches.find((t) => t.opened && t.batch_id === e.batch_id) ?? dv(e)[e.packages ?? 0], pv = (e) => {
-	let t = dv(e);
+}, hv = (e) => $(e).batches.find((t) => t.opened && t.batch_id === e.batch_id) ?? mv(e)[e.packages ?? 0], gv = (e) => {
+	let t = mv(e);
 	return Math.max(0, e.batch_id == null ? t.length - 1 : t.length - +t.some((t) => t.batch_id === e.batch_id));
-}, mv = (e) => {
+}, _v = (e) => {
 	if (!e.checked || e.action === "skip") return;
 	if (e.action === "reduce") {
-		let t = fv(e);
+		let t = hv(e);
 		if (!t) return x("cooked.no_opened");
 		if (e.packages == null || !Number.isInteger(e.packages) || e.packages < 0) return x("valid.packages_zero");
-		let n = pv(e);
+		let n = gv(e);
 		return e.packages > n ? x("valid.max_packages", { n }) : e.remaining == null || e.remaining >= t.remaining - 1e-9 ? x("valid.level_below") : void 0;
 	}
 	let t = e.packages, n = t === 0 && !(e.action === "out" && e.open > 0);
 	if (t == null || !Number.isInteger(t) || t < 0 || n) return x("valid.packages");
-	let r = lv(uv(e).filter((t) => e.batch_id == null || t.batch_id === e.batch_id));
+	let r = fv(pv(e).filter((t) => e.batch_id == null || t.batch_id === e.batch_id));
 	if (t > r) return x("valid.max_packages", { n: r });
-	let i = lv($(e).batches.filter(cv));
+	let i = fv($(e).batches.filter(dv));
 	if (e.action === "out" && t + e.open > i) return x("valid.max_packages", { n: i });
-}, hv = (e, t, n, r, i) => h`<label>
+}, ey = (e, t, n, r, i) => h`<label>
     <span class="lbl">${e}</span>
     <select
       data-testid=${t}
@@ -10022,15 +10066,15 @@ var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv =
     >
       ${r.map(([e, t]) => h`<option value=${e} ?selected=${e === n}>${t}</option>`)}
     </select>
-  </label>`, gv = (e, t) => {
+  </label>`, ty = (e, t) => {
 	let n = [
 		t.expires_on ? V(e, t.expires_on) : x("cooked.no_date"),
 		t.location,
 		x("cooked.pkg", { n: t.packages })
 	];
 	return t.opened && n.push(x("cooked.opened")), t.frozen && n.push(x("cooked.frozen")), n.join(", ");
-}, _v = (e) => {
-	let { r: t, err: n, change: r } = e, i = t.src, a = [i.amount == null ? "" : G(e.hass, i.amount, i.unit_symbol), i.text].filter(Boolean).join(" "), o = uv(t).map((t) => [String(t.batch_id), gv(e.hass, t)]);
+}, ny = (e) => {
+	let { r: t, err: n, change: r } = e, i = t.src, a = [i.amount == null ? "" : G(e.hass, i.amount, i.unit_symbol), i.text].filter(Boolean).join(" "), o = pv(t).map((t) => [String(t.batch_id), ty(e.hass, t)]);
 	return h`<li class="crow" data-testid="cooked-row">
     <label class="check">
       <input
@@ -10044,9 +10088,9 @@ var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv =
       >
     </label>
     <div class="ctl">
-      ${hv(x("cooked.product"), "cooked-product", String(t.product_id), i.candidates.map((e) => [String(e.product_id), e.brand ? `${e.name} (${e.brand})` : e.name]), (e) => r(sv(i.candidates.find((t) => String(t.product_id) === e))))}
-      ${hv(x("cooked.batch"), "cooked-batch", t.batch_id == null ? "" : String(t.batch_id), [["", x("cooked.fefo")], ...o], (e) => r({ batch_id: e === "" ? null : Number(e) }))}
-      ${t.action === "reduce" && pv(t) < 1 ? _ : h`<label class="pk">
+      ${ey(x("cooked.product"), "cooked-product", String(t.product_id), i.candidates.map((e) => [String(e.product_id), e.brand ? `${e.name} (${e.brand})` : e.name]), (e) => r(uv(i.candidates.find((t) => String(t.product_id) === e))))}
+      ${ey(x("cooked.batch"), "cooked-batch", t.batch_id == null ? "" : String(t.batch_id), [["", x("cooked.fefo")], ...o], (e) => r({ batch_id: e === "" ? null : Number(e) }))}
+      ${t.action === "reduce" && gv(t) < 1 ? _ : h`<label class="pk">
               <span class="lbl"
                 >${t.action === "reduce" ? x("cooked.used_up") : x("cooked.packages")}</span
               >
@@ -10064,20 +10108,20 @@ var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv =
 	}}
               />
             </label>`}
-      ${hv(x("cooked.action"), "cooked-action", t.action, [
+      ${ey(x("cooked.action"), "cooked-action", t.action, [
 		"out",
 		"open",
 		"reduce",
 		"skip"
 	].map((e) => [e, x(`cooked.action.${e}`)]), (e) => {
-		let n = e, i = n !== "open" && n !== "reduce" || $(t).batches.some((e) => e.batch_id === t.batch_id && (n === "open" ? cv(e) : e.opened)), a = {
+		let n = e, i = n !== "open" && n !== "reduce" || $(t).batches.some((e) => e.batch_id === t.batch_id && (n === "open" ? dv(e) : e.opened)), a = {
 			...t,
 			action: n,
 			batch_id: i ? t.batch_id : null,
 			packages: n === "reduce" ? 0 : t.packages
-		}, o = n === "reduce" ? fv(a) : void 0;
+		}, o = n === "reduce" ? hv(a) : void 0;
 		r({
-			...t.action === "reduce" && n !== "reduce" ? sv($(t)) : {},
+			...t.action === "reduce" && n !== "reduce" ? uv($(t)) : {},
 			action: n,
 			...n === "reduce" ? { packages: 0 } : {},
 			...i ? {} : { batch_id: null },
@@ -10106,7 +10150,7 @@ var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv =
           </label>` : _}
     ${O(n, "cooked-packages")}
   </li>`;
-}, ey = s`
+}, ry = s`
   .crow {
     display: block;
     padding: 8px 0;
@@ -10144,15 +10188,15 @@ var $ = (e) => e.src.candidates.find((t) => t.product_id === e.product_id), sv =
   }
 `, 
 // src/api-canning.ts
-ty = (e) => e.callWS({ type: "home_inventory/cannings" }), ny = (e, t) => e.callWS({
+iy = (e) => e.callWS({ type: "home_inventory/cannings" }), ay = (e, t) => e.callWS({
 	type: "home_inventory/canning_save",
 	data: t
-}), ry = (e, t) => e.callWS({
+}), oy = (e, t) => e.callWS({
 	type: "home_inventory/leftover_store",
 	...t
 }), 
 // src/leftover-store.ts
-iy = class extends b {
+sy = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -10180,7 +10224,7 @@ iy = class extends b {
 	}
 	async store() {
 		if (!this.err() && this.recipe) try {
-			let e = await ry(this.hass, {
+			let e = await oy(this.hass, {
 				recipe_id: this.recipe.id,
 				servings: this.servings,
 				location_id: this.locationId
@@ -10273,23 +10317,23 @@ iy = class extends b {
 		];
 	}
 };
-customElements.define("home-inventory-leftover-store", iy);
+customElements.define("home-inventory-leftover-store", sy);
 // src/api-cooked.ts
-var ay = (e, t, n) => e.callWS({
+var cy = (e, t, n) => e.callWS({
 	type: "home_inventory/cooked_proposal",
 	recipe_id: t,
 	servings: n
-}), oy = (e, t) => e.callWS({
+}), ly = (e, t) => e.callWS({
 	type: "home_inventory/cooked_book",
 	items: t
-}), sy = (e, t) => e.callWS({
+}), uy = (e, t) => e.callWS({
 	type: "home_inventory/cooked_undo",
 	out_ids: t.out_ids,
 	open_ids: t.open_ids,
 	remaining_ids: t.remaining_ids
 }), 
 // src/cooked-dialog.ts
-cy = class extends b {
+dy = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -10307,11 +10351,11 @@ cy = class extends b {
 	async open(e, t) {
 		this.error = "", this.result = void 0, this.stored = !1, this.dirty = !1;
 		try {
-			let n = await ay(this.hass, e.id, t);
+			let n = await cy(this.hass, e.id, t);
 			this.rows = n.map((e) => ({
 				src: e,
 				checked: e.checked,
-				...sv(e.candidates.find((t) => t.product_id === e.product_id))
+				...uv(e.candidates.find((t) => t.product_id === e.product_id))
 			}));
 		} catch (e) {
 			this.rows = [], this.error = await L(this.hass, e);
@@ -10327,7 +10371,7 @@ cy = class extends b {
 	errors() {
 		let e = {};
 		return this.rows.forEach((t, n) => {
-			let r = mv(t);
+			let r = _v(t);
 			r && (e[n] = r);
 		}), e;
 	}
@@ -10353,7 +10397,7 @@ cy = class extends b {
 		let t = this.items();
 		if (t.length && !Object.keys(this.errors()).length) {
 			try {
-				this.result = await oy(this.hass, t);
+				this.result = await ly(this.hass, t);
 			} catch (e) {
 				this.error = await L(this.hass, e);
 				return;
@@ -10363,7 +10407,7 @@ cy = class extends b {
 	}
 	async undo() {
 		try {
-			await sy(this.hass, this.result);
+			await uy(this.hass, this.result);
 		} catch (e) {
 			this.error = await L(this.hass, e);
 			return;
@@ -10388,7 +10432,7 @@ cy = class extends b {
                   @home-inventory-leftovers-stored=${() => this.stored = !0}
                 ></home-inventory-leftover-store>` : _}` : this.rows.length ? h`<p class="detail">${x("cooked.hint")}</p>
               <ul>
-                ${this.rows.map((t, n) => _v({
+                ${this.rows.map((t, n) => ny({
 				hass: this.hass,
 				r: t,
 				err: e[n],
@@ -10412,7 +10456,7 @@ cy = class extends b {
 		this.styles = [
 			S,
 			gl,
-			ey,
+			ry,
 			s`
       dialog {
         width: min(720px, calc(100vw - 32px));
@@ -10423,9 +10467,9 @@ cy = class extends b {
 		];
 	}
 };
-customElements.define("home-inventory-cooked-dialog", cy);
+customElements.define("home-inventory-cooked-dialog", dy);
 // src/cook-mode-styles.ts
-var ly = s`
+var fy = s`
   dialog {
     width: 100vw;
     max-width: 100vw;
@@ -10521,7 +10565,7 @@ var ly = s`
   }
 `, 
 // src/cook-timer.ts
-uy = (e, t) => {
+py = (e, t) => {
 	let n = Math.max(0, Math.ceil(t / 1e3)), r = Math.floor(n / 3600), i = Math.floor(n % 3600 / 60), a = Intl.DurationFormat;
 	if (a) return new a(B(e), {
 		style: "digital",
@@ -10533,7 +10577,7 @@ uy = (e, t) => {
 	});
 	let o = String(i).padStart(r ? 2 : 1, "0"), s = String(n % 60).padStart(2, "0");
 	return r ? `${r}:${o}:${s}` : `${o}:${s}`;
-}, dy = () => {
+}, my = () => {
 	navigator.vibrate?.([
 		300,
 		200,
@@ -10550,7 +10594,7 @@ uy = (e, t) => {
 	} catch {}
 }, 
 // src/cook-mode.ts
-fy = class extends b {
+hy = class extends b {
 	static {
 		this.properties = {
 			active: { state: !0 },
@@ -10598,7 +10642,7 @@ fy = class extends b {
 	}
 	onTick() {
 		let e = this.now;
-		this.now = Date.now(), this.timers.some((t) => t.end <= this.now && t.end > e) && dy();
+		this.now = Date.now(), this.timers.some((t) => t.end <= this.now && t.end > e) && my();
 	}
 	toggle(e) {
 		let t = new Set(this.done);
@@ -10649,13 +10693,13 @@ fy = class extends b {
       <h3>${x("recipes.ingredients")}</h3>
       <ul class="ings">
         ${this.ingredients.map((e) => h`<li>
-              ${[m1(this.hass, this.md, e, t), this.md.categories.find((t) => t.id === e.category_id)?.name ?? e.text].filter(Boolean).join(" ")}
+              ${[_1(this.hass, this.md, e, t), this.md.categories.find((t) => t.id === e.category_id)?.name ?? e.text].filter(Boolean).join(" ")}
               ${e.note ? h`<span class="detail">${e.note}</span>` : _}
             </li>`)}
       </ul>
       <h3>${x("recipes.instructions")}</h3>
       <p class="detail">${x("cook.hint")}</p>
-      ${r1(e.steps, (e, t) => this.step(e, t))}
+      ${o1(e.steps, (e, t) => this.step(e, t))}
       ${this.timers.length ? h`<div class="timers" role="status">
               ${this.timers.map((e) => {
 			let t = e.end - this.now;
@@ -10664,7 +10708,7 @@ fy = class extends b {
 				n: e.step + 1,
 				what: e.label
 			})}:
-                  <strong>${t > 0 ? uy(this.hass, t) : x("cook.timer_done")}</strong>
+                  <strong>${t > 0 ? py(this.hass, t) : x("cook.timer_done")}</strong>
                   <button
                     type="button"
                     class="icon-btn"
@@ -10690,12 +10734,12 @@ fy = class extends b {
 		e.hass = this.hass, e.open(this.recipe, this.servings);
 	}
 	static {
-		this.styles = [S, ly];
+		this.styles = [S, fy];
 	}
 };
-customElements.define("home-inventory-cook-mode", fy);
+customElements.define("home-inventory-cook-mode", hy);
 // src/recipes-view.ts
-var py = class extends b {
+var gy = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -10786,7 +10830,7 @@ var py = class extends b {
 	}
 	shown() {
 		let e = this.query.trim();
-		return (this.recipes ?? []).filter((t) => F(t) === !!this.canning && (!this.canning || t.canning_kind === this.canning) && (!this.onlyExpiring || this.expiring.has(t.id)) && a1(t, this.diet) && (!e || W(t.name, e) || t.ingredients.some((t) => W(t.text, e))));
+		return (this.recipes ?? []).filter((t) => F(t) === !!this.canning && (!this.canning || t.canning_kind === this.canning) && (!this.onlyExpiring || this.expiring.has(t.id)) && c1(t, this.diet) && (!e || W(t.name, e) || t.ingredients.some((t) => W(t.text, e))));
 	}
 	row(e) {
 		let t = this.open.has(e.id), n = () => this.open = na(this.open, e.id), r = this.servings.get(e.id) ?? e.servings;
@@ -10805,7 +10849,7 @@ var py = class extends b {
                       >${x("recipes.expiring", { n: this.expiring.get(e.id) })}</span
                     >` : _}</span
           >
-          ${R("diet") && !F(e) ? h`<span>${s1(e)}</span>` : _}
+          ${R("diet") && !F(e) ? h`<span>${u1(e)}</span>` : _}
         </button>
         ${D({
 			testid: "recipe",
@@ -10814,7 +10858,7 @@ var py = class extends b {
 			onDelete: I(this.hass) ? () => this.removeRecipe(e) : void 0
 		})}
       </div>
-      ${t ? g1({
+      ${t ? t0({
 			hass: this.hass,
 			md: this.md,
 			recipe: e,
@@ -10850,10 +10894,10 @@ var py = class extends b {
           .value=${this.query}
           @input=${(e) => this.query = e.target.value}
         />
-        ${_0().length ? h`<button data-testid="recipe-import" @click=${() => this.importer().open()}>
+        ${nv().length ? h`<button data-testid="recipe-import" @click=${() => this.importer().open()}>
                 ${x("recipes.import.open")}
               </button>` : _}
-        ${((e, t) => h`<button data-testid="recipe-export-all" @click=${() => d1(e, t)}>
+        ${((e, t) => h`<button data-testid="recipe-export-all" @click=${() => m1(e, t)}>
     ${x("recipes.export_all")}
   </button>`)(this.hass, (e) => this.error = e)}
         <button class="primary" data-testid="recipe-add" @click=${() => this.edit()}>
@@ -10871,7 +10915,7 @@ var py = class extends b {
             </label>` : _}
       ${R("diet") && !this.canning ? ((e, t) => h`<details class="diet-filter" data-testid="recipe-diet-filter">
     <summary>
-      ${x("recipes.diet.filter")}${i1(e) ? ` (${i1(e)})` : ""}
+      ${x("recipes.diet.filter")}${s1(e) ? ` (${s1(e)})` : ""}
     </summary>
     <label>
       <span class="lbl">${x("diet.label")}</span>
@@ -10927,12 +10971,12 @@ var py = class extends b {
             </p>`}`;
 	}
 	static {
-		this.styles = [S, __];
+		this.styles = [S, n1];
 	}
 };
-customElements.define("home-inventory-recipes", py);
+customElements.define("home-inventory-recipes", gy);
 // src/plan-shift.ts
-var my = (e, t) => h`<button
+var _y = (e, t) => h`<button
     class="icon-btn"
     data-testid="plan-meal-shift"
     aria-label=${x("plan.shift")}
@@ -10941,8 +10985,8 @@ var my = (e, t) => h`<button
   >
     ${w(hn)}
   </button>`;
-async function hy(e, t) {
-	let { meals: n } = await iv(e, t.day, t.slot, !1), r = new Intl.DateTimeFormat(cf(e), {
+async function e2(e, t) {
+	let { meals: n } = await sv(e, t.day, t.slot, !1), r = new Intl.DateTimeFormat(cf(e), {
 		weekday: "short",
 		day: "numeric",
 		month: "numeric"
@@ -10956,9 +11000,9 @@ async function hy(e, t) {
 		})}
     </ul>`,
 		action: x("plan.shift_ok")
-	}) ? (await iv(e, t.day, t.slot, !0), !0) : !1;
+	}) ? (await sv(e, t.day, t.slot, !0), !0) : !1;
 }
-var gy = s`
+var t2 = s`
   .head {
     display: flex;
     align-items: center;
@@ -10972,12 +11016,12 @@ var gy = s`
   }
 `, 
 // src/plan-week.ts
-_y = "(max-width: 600px)", e2 = (e, t) => h`<div class="dish" data-testid="plan-meal">
+n2 = "(max-width: 600px)", r2 = (e, t) => h`<div class="dish" data-testid="plan-meal">
     <button type="button" class="open" data-testid="plan-meal-open" @click=${() => e.open(t)}>
       ${t.name}
     </button>
     <span class="sec">${rs(e.hass, t.servings)}</span>
-    ${my(e, t)}
+    ${_y(e, t)}
     <button
       class="icon-btn"
       data-testid="plan-meal-edit"
@@ -10996,7 +11040,7 @@ _y = "(max-width: 600px)", e2 = (e, t) => h`<div class="dish" data-testid="plan-
     >
       ${w(ir)}
     </button>
-  </div>`, t2 = (e, t, n, r) => h`<button
+  </div>`, i2 = (e, t, n, r) => h`<button
     class="icon-btn quiet"
     data-testid=${r}
     aria-label=${x("plan.add")}
@@ -11004,14 +11048,14 @@ _y = "(max-width: 600px)", e2 = (e, t) => h`<div class="dish" data-testid="plan-
     @click=${() => e.add(t, n)}
   >
     ${w(mr)}
-  </button>`, n2 = (e, t, n) => h`<button
+  </button>`, a2 = (e, t, n) => h`<button
     type="button"
     class="daylink"
     data-testid="plan-day-open"
     @click=${() => e.openDay(t)}
   >
     ${n.format(t)}
-  </button>`, r2 = (e) => [
+  </button>`, o2 = (e) => [
 	0,
 	1,
 	2,
@@ -11019,7 +11063,7 @@ _y = "(max-width: 600px)", e2 = (e, t) => h`<div class="dish" data-testid="plan-
 	4,
 	5,
 	6
-].map((t) => Z(e, t)), i2 = (e, t, n) => e.meals.filter((e) => e.day === t && e.slot === n), a2 = s`
+].map((t) => Z(e, t)), s2 = (e, t, n) => e.meals.filter((e) => e.day === t && e.slot === n), c2 = s`
   /* fixed layout: every day column gets the same width, whatever the dish names */
   table.week {
     border-collapse: collapse;
@@ -11110,13 +11154,13 @@ _y = "(max-width: 600px)", e2 = (e, t) => h`<div class="dish" data-testid="plan-
   }
 `, 
 // src/plan-month.ts
-o2 = [
+l2 = [
 	"M3,12H7A5,5 0 0,1 12,7A5,5 0 0,1 17,12H21A1,1 0 0,1 22,13A1,1 0 0,1 21,14H3A1,1 0 0,1 2,13A1,1 0 0,1 3,12M15,12A3,3 0 0,0 12,9A3,3 0 0,0 9,12H15M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M12.71,16.3L15.82,19.41C16.21,19.8 16.21,20.43 15.82,20.82C15.43,21.21 14.8,21.21 14.41,20.82L12,18.41L9.59,20.82C9.2,21.21 8.57,21.21 8.18,20.82C7.79,20.43 7.79,19.8 8.18,19.41L11.29,16.3C11.5,16.1 11.74,16 12,16C12.26,16 12.5,16.1 12.71,16.3Z",
 	"M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13",
 	"M2,21H20V19H2M20,8H18V5H20M20,3H4V13A4,4 0 0,0 8,17H14A4,4 0 0,0 18,13V10H20A2,2 0 0,0 22,8V5C22,3.89 21.1,3 20,3Z",
 	"M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z",
 	"M20,10C22,13 17,22 15,22C13,22 13,21 12,21C11,21 11,22 9,22C7,22 2,13 4,10C6,7 9,7 11,8V5C5.38,8.07 4.11,3.78 4.11,3.78C4.11,3.78 6.77,0.19 11,5V3H13V8C15,7 18,7 20,10Z"
-], s2 = s`
+], u2 = s`
   .month {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -11165,7 +11209,7 @@ o2 = [
   }
 `, 
 // src/plan-shopping-dialog.ts
-c2 = 366, l2 = class extends b {
+d2 = 366, f2 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -11190,11 +11234,11 @@ c2 = 366, l2 = class extends b {
 	}
 	errors() {
 		let e = {};
-		return (!this.from || j(this.bad.from, this.from)) && (e.from = x("valid.date")), !this.to || j(this.bad.to, this.to) ? e.to = x("valid.date") : !e.from && this.to < this.from ? e.to = x("plan.shop.order") : !e.from && ((e, t) => Math.round((nf(t).getTime() - nf(e).getTime()) / 864e5))(this.from, this.to) >= c2 && (e.to = x("plan.shop.long", { max: c2 })), e;
+		return (!this.from || j(this.bad.from, this.from)) && (e.from = x("valid.date")), !this.to || j(this.bad.to, this.to) ? e.to = x("valid.date") : !e.from && this.to < this.from ? e.to = x("plan.shop.order") : !e.from && ((e, t) => Math.round((nf(t).getTime() - nf(e).getTime()) / 864e5))(this.from, this.to) >= d2 && (e.to = x("plan.shop.long", { max: d2 })), e;
 	}
 	async save(e) {
 		if (e.preventDefault(), !Object.keys(this.errors()).length) try {
-			let e = await av(this.hass, this.from, this.to);
+			let e = await cv(this.hass, this.from, this.to);
 			this.renderRoot.querySelector("dialog")?.close();
 			let t = e.recipes.length ? x("plan.shop.done", { recipes: e.recipes.map((e) => `${e.name} (${e.servings})`).join(", ") }) : x("plan.shop.none");
 			this.dispatchEvent(new CustomEvent("home-inventory-shopped", {
@@ -11250,9 +11294,9 @@ c2 = 366, l2 = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-plan-shopping-dialog", l2);
+customElements.define("home-inventory-plan-shopping-dialog", f2);
 // src/plan-view.ts
-var u2 = class extends b {
+var p2 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -11273,7 +11317,7 @@ var u2 = class extends b {
 		super.disconnectedCallback(), this.narrow.removeEventListener("change", this.onNarrow);
 	}
 	constructor() {
-		super(), this.started = !1, this.narrow = window.matchMedia(_y), this.onNarrow = () => this.requestUpdate(), this.date = /* @__PURE__ */ new Date(), this.meals = [], this.household = 1, this.recipes = [], this.error = "", this.note = "", this.loaded = !1;
+		super(), this.started = !1, this.narrow = window.matchMedia(n2), this.onNarrow = () => this.requestUpdate(), this.date = /* @__PURE__ */ new Date(), this.meals = [], this.household = 1, this.recipes = [], this.error = "", this.note = "", this.loaded = !1;
 	}
 	get view() {
 		return ef.includes(this.section) ? this.section : "week";
@@ -11284,7 +11328,7 @@ var u2 = class extends b {
 	async load() {
 		let [e, t] = of(this.view, this.date);
 		try {
-			let n = await nv(this.hass, X(e), X(t));
+			let n = await av(this.hass, X(e), X(t));
 			this.meals = n.meals, this.household = n.household_servings, this.loaded = !0, this.error = "";
 		} catch (e) {
 			this.error = await L(this.hass, e);
@@ -11329,7 +11373,7 @@ var u2 = class extends b {
 				bubbles: !0,
 				composed: !0
 			})),
-			shift: (e) => this.act(() => hy(this.hass, e)),
+			shift: (e) => this.act(() => e2(this.hass, e)),
 			openDay: (e) => {
 				this.date = e, this.nav("day");
 			}
@@ -11375,7 +11419,7 @@ var u2 = class extends b {
                     >
                       ${t.name} · ${rs(e.hass, t.servings)}
                     </button>
-                    ${my(e, t)}
+                    ${_y(e, t)}
                     ${D({
 				testid: "plan-meal",
 				name: t.name,
@@ -11393,15 +11437,15 @@ var u2 = class extends b {
 				month: "numeric"
 			}), i = X(/* @__PURE__ */ new Date());
 			return n ? h`<div data-testid="plan-week">
-      ${r2(t).map((t) => {
+      ${o2(t).map((t) => {
 				let n = X(t);
 				return h`<section class="daybox" data-testid="plan-day" data-day=${n}>
           <h3 class=${n === i ? "today" : ""}>
-            ${n2(e, t, r)} ${t2(e, n, 3, "plan-add-day")}
+            ${a2(e, t, r)} ${i2(e, n, 3, "plan-add-day")}
           </h3>
-          ${tf.filter((t) => i2(e, n, t).length).map((t) => h`<div class="slotline" data-testid="plan-cell" data-slot=${t}>
+          ${tf.filter((t) => s2(e, n, t).length).map((t) => h`<div class="slotline" data-testid="plan-cell" data-slot=${t}>
                 <span class="slot">${x(`plan.slot.${t}`)}</span>
-                <div>${i2(e, n, t).map((t) => e2(e, t))}</div>
+                <div>${s2(e, n, t).map((t) => r2(e, t))}</div>
               </div>`)}
         </section>`;
 			})}
@@ -11409,19 +11453,19 @@ var u2 = class extends b {
     <thead>
       <tr>
         <th class="slotcol"></th>
-        ${r2(t).map((t) => h`<th scope="col" class=${X(t) === i ? "today" : ""}>
-              ${n2(e, t, r)}
+        ${o2(t).map((t) => h`<th scope="col" class=${X(t) === i ? "today" : ""}>
+              ${a2(e, t, r)}
             </th>`)}
       </tr>
     </thead>
     <tbody>
       ${tf.map((n) => h`<tr>
             <th scope="row">${x(`plan.slot.${n}`)}</th>
-            ${r2(t).map((t) => {
+            ${o2(t).map((t) => {
 				let r = X(t);
 				return h`<td data-testid="plan-day" data-day=${r}>
                 <div data-testid="plan-cell" data-slot=${n}>
-                  ${i2(e, r, n).map((t) => e2(e, t))} ${t2(e, r, n, "plan-add")}
+                  ${s2(e, r, n).map((t) => r2(e, t))} ${i2(e, r, n, "plan-add")}
                 </div>
               </td>`;
 			})}
@@ -11460,7 +11504,7 @@ var u2 = class extends b {
               data-slot=${e}
               aria-label=${t}
               title=${[t, ...i.filter((t) => t.slot === e).map((e) => e.name)].join("\n")}
-              >${w(o2[e])}</span
+              >${w(l2[e])}</span
             >`;
 				})}
         </span>
@@ -11561,15 +11605,15 @@ var u2 = class extends b {
         color: var(--secondary-text-color);
       }
     `,
-			gy,
-			a2,
-			s2
+			t2,
+			c2,
+			u2
 		];
 	}
 };
-customElements.define("home-inventory-plan", u2);
+customElements.define("home-inventory-plan", p2);
 // src/canning-dialog.ts
-var d2 = class extends b {
+var m2 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -11654,7 +11698,7 @@ var d2 = class extends b {
 			expires_on: t.expires_on || null
 		}, r = this.product();
 		try {
-			let e = await ny(this.hass, this.canning ? {
+			let e = await ay(this.hass, this.canning ? {
 				id: this.canning.id,
 				...n
 			} : {
@@ -11682,7 +11726,7 @@ var d2 = class extends b {
 		}
 	}
 	num(e, t, n, r) {
-		return f_({
+		return h_({
 			testid: `canning-${e}`,
 			label: t,
 			unit: n,
@@ -11692,7 +11736,7 @@ var d2 = class extends b {
 		});
 	}
 	date(e, t, n) {
-		return p_({
+		return g_({
 			testid: `canning-${e}`,
 			label: t,
 			value: this.draft[e],
@@ -11732,7 +11776,7 @@ var d2 = class extends b {
     ${e.madeOn}
     ${r ? h`<p class="detail" data-testid="canning-recipe-product">
             ${Q(e.kind, "recipe_product", { name: r.canning_product ?? "" })}
-          </p>` : u0({
+          </p>` : p0({
 				testid: "canning",
 				label: x("canning.product"),
 				hass: e.hass,
@@ -11786,7 +11830,7 @@ var d2 = class extends b {
 			})}</span>` : _}
         <div class="pair">
           ${this.num("temp", x("recipes.field.canning_temp"), "°C", e.temp)}
-          ${g_({
+          ${t1({
 				kind: this.kind,
 				testid: "canning-minutes",
 				minutes: t.minutes,
@@ -11818,9 +11862,9 @@ var d2 = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-canning-dialog", d2);
+customElements.define("home-inventory-canning-dialog", m2);
 // src/leftover-dialog.ts
-var f2 = class extends b {
+var h2 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -11877,12 +11921,12 @@ var f2 = class extends b {
 		if (e.preventDefault(), Object.keys(this.errors()).length) return;
 		let t = this.draft, n = t.notes.trim() || null, r = t.expires_on || null, i = t.dish.trim(), a = this.recipes.find((e) => e.name === i);
 		try {
-			let e = this.canning ? await ny(this.hass, {
+			let e = this.canning ? await ay(this.hass, {
 				id: this.canning.id,
 				recipe_id: this.canning.recipe_id,
 				expires_on: r,
 				notes: n
-			}) : await ry(this.hass, {
+			}) : await oy(this.hass, {
 				...a ? { recipe_id: a.id } : { dish: i },
 				servings: t.servings,
 				made_on: t.made_on,
@@ -11924,7 +11968,7 @@ var f2 = class extends b {
         </datalist>
         ${O(e.dish, "leftover-dish")}
       </label>
-      ${p_({
+      ${g_({
 			testid: "leftover-made_on",
 			label: x("canning.made_on"),
 			value: t.made_on,
@@ -11934,7 +11978,7 @@ var f2 = class extends b {
 				madeBad: t
 			})
 		})}
-      ${f_({
+      ${h_({
 			testid: "leftover-servings",
 			label: x("leftovers.jars"),
 			unit: "",
@@ -11962,7 +12006,7 @@ var f2 = class extends b {
 		return E({
 			title: this.canning ? x("common.edit_name", { name: this.canning.charge }) : x("leftovers.add_title"),
 			body: h`${this.newFields(e)}
-        ${p_({
+        ${g_({
 				testid: "leftover-expires_on",
 				label: x("canning.expires_on"),
 				value: t.expires_on,
@@ -12000,9 +12044,9 @@ var f2 = class extends b {
 		this.styles = S;
 	}
 };
-customElements.define("home-inventory-leftover-dialog", f2);
+customElements.define("home-inventory-leftover-dialog", h2);
 // src/canning-view.ts
-var p2 = class extends b {
+var g2 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12019,7 +12063,7 @@ var p2 = class extends b {
 		e.has("hass") && this.hass && !this.started ? (this.started = !0, this.load()) : e.has("section") && this.started && this.load();
 	}
 	get kind() {
-		let e = m_();
+		let e = __();
 		return this.section === "leftovers" ? "leftover" : this.section?.startsWith("drying") ? "drying" : e.includes("canning") ? "canning" : e[0] ?? "canning";
 	}
 	get recipesShown() {
@@ -12041,7 +12085,7 @@ var p2 = class extends b {
 	async load() {
 		try {
 			[this.rows, this.md, this.products, this.recipes] = await Promise.all([
-				ty(this.hass),
+				iy(this.hass),
 				N(this.hass),
 				_a(this.hass),
 				ao(this.hass)
@@ -12084,7 +12128,7 @@ var p2 = class extends b {
 			}),
 			e.expires_on ? x("canning.until", { date: V(this.hass, e.expires_on) }) : "",
 			e.temp == null ? "" : `${e.temp} °C`,
-			e.minutes == null ? "" : h_(this.hass, e.kind, e.minutes),
+			e.minutes == null ? "" : e1(this.hass, e.kind, e.minutes),
 			e.recipe ?? ""
 		].filter(Boolean).join(" · ");
 	}
@@ -12114,7 +12158,7 @@ var p2 = class extends b {
             </ul>` : h`<p class="empty">${Q(this.kind, "empty")}</p>`}`;
 	}
 	render() {
-		let e = this.kind, t = this.recipesShown && e !== "leftover", n = m_();
+		let e = this.kind, t = this.recipesShown && e !== "leftover", n = __();
 		return h`${this.error ? h`<p class="error" role="alert">${this.error}</p>` : _}
       ${n.length > 1 ? h`<nav aria-label=${x("preserve.kind_label")}>
               ${n.map((n) => h`<button
@@ -12186,9 +12230,9 @@ var p2 = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-canning", p2);
+customElements.define("home-inventory-canning", g2);
 // src/stocktake-styles.ts
-var m2 = [
+var _2 = [
 	S,
 	gl,
 	s`
@@ -12242,16 +12286,16 @@ var m2 = [
   `
 ], 
 // src/api-stocktake.ts
-h2 = (e, t, n) => e.callWS({
+e4 = (e, t, n) => e.callWS({
 	type: "home_inventory/stocktake_scan",
 	location_id: t,
 	code: n
-}), g2 = (e, t) => e.callWS({
+}), t4 = (e, t) => e.callWS({
 	type: "home_inventory/stocktake_apply",
 	...t
 }), 
 // src/stocktake-view.ts
-_2 = class extends b {
+n4 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12289,22 +12333,22 @@ _2 = class extends b {
 		let n = Math.max(0, (this.counted.get(e) ?? 0) + t);
 		this.counted = new Map(this.counted).set(e, n);
 	}
-	addExtra(e, t) {
-		let n = this.extra.findIndex((t) => t.product_id === e.product_id);
-		if (n < 0) {
+	addExtra(e, t, n) {
+		let r = this.extra.findIndex((t) => t === e), i = r >= 0 ? r : this.extra.findIndex((t) => t.product_id === e.product_id && (!n || t.expires_on === n));
+		if (i < 0) {
 			t > 0 && (this.extra = [...this.extra, {
 				product_id: e.product_id,
 				name: e.name,
 				packages: 1,
-				expires_on: e.shelf_date ?? ""
+				expires_on: n ?? e.shelf_date ?? ""
 			}]);
 			return;
 		}
-		let r = this.extra[n].packages + t;
-		this.extra = r ? this.extra.map((e, t) => t === n ? {
+		let a = this.extra[i].packages + t;
+		this.extra = a ? this.extra.map((e, t) => t === i ? {
 			...e,
-			packages: r
-		} : e) : this.extra.filter((e, t) => t !== n);
+			packages: a
+		} : e) : this.extra.filter((e, t) => t !== i);
 	}
 	async find(e) {
 		if (e.trim() && this.location) {
@@ -12316,11 +12360,11 @@ _2 = class extends b {
 					this.error = x("location_label.unknown");
 					return;
 				}
-				let t = await h2(this.hass, this.location, e.trim()), n = t.batches.filter((e) => this.rows.some((t) => t.batch_id === e.batch_id));
-				n.length === 1 ? this.count(n[0].batch_id, 1) : n.length > 1 ? this.pick = {
-					...t,
-					batches: n
-				} : this.addExtra(t, 1), this.query = "";
+				let t = hp(e), n = await e4(this.hass, this.location, t?.pzn ?? e.trim()), r = n.batches.filter((e) => this.rows.some((t) => t.batch_id === e.batch_id));
+				r.length === 1 ? this.count(r[0].batch_id, 1) : r.length > 1 ? this.pick = {
+					...n,
+					batches: r
+				} : this.addExtra(n, 1, t?.expires_on), this.query = "";
 			} catch (e) {
 				this.error = await L(this.hass, e);
 			}
@@ -12355,7 +12399,7 @@ _2 = class extends b {
 			}),
 			action: x("stocktake.apply")
 		})) try {
-			let e = await g2(this.hass, {
+			let e = await t4(this.hass, {
 				location_id: this.location,
 				counts: this.rows.filter((e) => (this.counted.get(e.batch_id) ?? 0) !== e.packages).map((e) => ({
 					batch_id: e.batch_id,
@@ -12496,20 +12540,20 @@ _2 = class extends b {
               </div>` : _}`;
 	}
 	static {
-		this.styles = m2;
+		this.styles = _2;
 	}
 };
-customElements.define("home-inventory-stocktake", _2);
+customElements.define("home-inventory-stocktake", n4);
 // src/api-history.ts
-var e4 = (e, t) => e.callWS({
+var r4 = (e, t) => e.callWS({
 	type: "home_inventory/history",
 	...Object.fromEntries(Object.entries(t).filter(([, e]) => e !== "" && e !== void 0))
-}), t4 = (e, t) => e.callWS({
+}), i4 = (e, t) => e.callWS({
 	type: "home_inventory/history_undo",
 	action_id: t
 }), 
 // src/history-view.ts
-n4 = 100, r4 = class extends b {
+a4 = 100, o4 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12533,7 +12577,7 @@ n4 = 100, r4 = class extends b {
 	}
 	async load() {
 		if (!this.rangeError) try {
-			this.data = await e4(this.hass, {
+			this.data = await r4(this.hass, {
 				name: this.name,
 				user_id: this.user,
 				date_from: this.from,
@@ -12548,7 +12592,7 @@ n4 = 100, r4 = class extends b {
 		e(), this.offset = 0, this.load();
 	}
 	page(e) {
-		this.offset = Math.max(0, this.offset + e * n4), this.load();
+		this.offset = Math.max(0, this.offset + e * a4), this.load();
 	}
 	userName(e) {
 		return this.data?.users.find((t) => t.id === e)?.name ?? "";
@@ -12569,7 +12613,7 @@ n4 = 100, r4 = class extends b {
 			action: x("stock.undo")
 		})) {
 			try {
-				await t4(this.hass, e.action_id), this.error = "";
+				await i4(this.hass, e.action_id), this.error = "";
 			} catch (e) {
 				this.error = await L(this.hass, e);
 			}
@@ -12700,9 +12744,9 @@ n4 = 100, r4 = class extends b {
     `];
 	}
 };
-customElements.define("home-inventory-history", r4);
+customElements.define("home-inventory-history", o4);
 // src/home-inventory-panel.ts
-var i4 = "https://github.com/Jannik-R/HA-Inventory/blob/main/docs/guide", a4 = [
+var s4 = "https://github.com/Jannik-R/HA-Inventory/blob/main/docs/guide", c4 = [
 	"stock",
 	"expiry",
 	"emergency",
@@ -12711,12 +12755,12 @@ var i4 = "https://github.com/Jannik-R/HA-Inventory/blob/main/docs/guide", a4 = [
 	"plan",
 	"canning",
 	"settings"
-], o4 = [
+], l4 = [
 	"shopping",
 	"recipes",
 	"plan",
 	"emergency"
-], s4 = class extends b {
+], u4 = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12737,7 +12781,7 @@ var i4 = "https://github.com/Jannik-R/HA-Inventory/blob/main/docs/guide", a4 = [
 		}(this.hass.language), e.has("panel") && (((e) => go = e)(this.panel?.config?.modules), ((e) => _o = e ?? {})(this.panel?.config?.external));
 	}
 	get tabs() {
-		return a4.filter((e) => (e !== "settings" || I(this.hass)) && (!o4.includes(e) || R(e)) && (e !== "canning" || m_().length > 0));
+		return c4.filter((e) => (e !== "settings" || I(this.hass)) && (!l4.includes(e) || R(e)) && (e !== "canning" || __().length > 0));
 	}
 	get seg() {
 		return (this.route?.path ?? "").split("/").filter(Boolean)[0];
@@ -12770,7 +12814,7 @@ var i4 = "https://github.com/Jannik-R/HA-Inventory/blob/main/docs/guide", a4 = [
         <h1>${x("panel.title")}</h1>
         <a
           class="menu help"
-          href=${`${i4}.${this.hass?.language?.startsWith("de") ? "de" : "en"}.md`}
+          href=${`${s4}.${this.hass?.language?.startsWith("de") ? "de" : "en"}.md`}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="help"
@@ -12891,5 +12935,5 @@ var i4 = "https://github.com/Jannik-R/HA-Inventory/blob/main/docs/guide", a4 = [
   `;
 	}
 };
-customElements.define("home-inventory-panel", s4);
-export { s4 as HomeInventoryPanel };
+customElements.define("home-inventory-panel", u4);
+export { u4 as HomeInventoryPanel };

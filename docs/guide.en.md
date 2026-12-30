@@ -99,6 +99,8 @@ flowchart LR
    - Tap **Camera** and hold the barcode in front of the phone camera.
    - Type a name and press <kbd>Enter</kbd>.
 
+   For medicine packs, the camera and hardware scanners read the PZN barcode (Code 39) and the square Data Matrix code. The Data Matrix usually holds the expiry date; when booking in, Home Inventory fills it into the date field (month only: the last day of the month). The PZN barcode has no date. Some hardware scanners send the Data Matrix without its separators; then the date may be missing.
+
    A dialog opens: for a name first the hits to pick from, then the form. **Cancel**,
    <kbd>Esc</kbd> or a tap beside it closes it; if you already entered something, Home Inventory asks first.
 2. **Known product**: only the fields for this booking appear.
@@ -806,6 +808,8 @@ Camera scanning needs HTTPS (or `localhost`) and camera permission in the browse
 <summary><b>Unknown barcode.</b></summary>
 
 Not every product is in Open Food Facts. Create it with **New product**; the next scan knows it.
+
+A medicine (PZN) is not looked up in Open Food Facts. Type its name once and create the product with **New product**; after that the scan knows it.
 
 </details>
 

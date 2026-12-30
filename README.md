@@ -16,7 +16,7 @@ minimum stock levels.
 
 Available:
 
-- Book in by EAN barcode (USB/Bluetooth scanner or phone camera) or by name; product data from Open Food Facts, for non-food from Open Beauty Facts, Open Pet Food Facts and Open Products Facts
+- Book in by EAN barcode (USB/Bluetooth scanner or phone camera) or by name; product data from Open Food Facts, for non-food from Open Beauty Facts, Open Pet Food Facts and Open Products Facts; medicine packs by PZN barcode (Code 39) or Data Matrix code (the Data Matrix usually holds the expiry date, which fills the date field when booking in)
 - Expiry date by live scan when booking in: the scan button next to the date field reads the printed date on your device; nothing leaves Home Assistant; works only to a limited extent (clear print reads well, dot-matrix print, embossing and shiny film often not)
 - Receipt import (*Import receipt*, needs an AI): document scan of a shopping receipt (live outline, corners, black and white), text recognition in the browser, the AI reads the items, you check product, packages and date per line in one dialog and book all in; remembers per store which product a receipt line is
 - Category tree (main category → category → Produktart, many seeded) with inherited defaults (unit, location, date type, expiry warning)
@@ -241,7 +241,7 @@ it only through the services below. Each one has its own switch under *Configure
 
 | Service (switch) | What is sent, to whom | When | Default |
 |---|---|---|---|
-| *Look up products in Open Food Facts* | the barcode or search text to openfoodfacts.org (and its sister databases) | unknown barcode at book-in, *Search online*; the admin button *Reload allergens from Open Food Facts* sends the barcodes of products without allergen data, about one per second | on |
+| *Look up products in Open Food Facts* | the barcode or search text to openfoodfacts.org (and its sister databases); a scanned PZN is not looked up | unknown barcode at book-in (eight digits typed by hand without a leading minus count as EAN-8), *Search online*; the admin button *Reload allergens from Open Food Facts* sends the barcodes of products without allergen data (none of non-food categories such as medicine), about one per second | on |
 | *Show recipe pictures* | when a recipe is saved, Home Assistant downloads its picture once from the website the recipe was imported from, so that server sees your Home Assistant's IP address and which picture is requested; the picture is stored in Home Assistant | saved recipe with a picture (older recipes: when the recipe list first loads) | on |
 | *Import recipes from links* | a request for the linked page to that site (from Home Assistant) | *Import* with a link | on |
 | *AI checks recipe imports* | the recipe, the food category tree and the units to the chosen AI | every recipe import | on (with AI) |

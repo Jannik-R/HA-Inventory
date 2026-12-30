@@ -56,6 +56,7 @@ export class HomeInventoryBookingForm extends LitElement {
     md: { attribute: false },
     stock: { attribute: false },
     at: { attribute: false },
+    scanned: { attribute: false },
     busy: { attribute: false },
     run: { attribute: false },
     draft: { state: true },
@@ -71,6 +72,8 @@ export class HomeInventoryBookingForm extends LitElement {
   declare stock?: StockRow[];
   /** A scanned location (booking view): preset as this booking's location. */
   declare at?: number;
+  /** Expiry date read from the scanned code; wins over the proposal. */
+  declare scanned?: string;
   declare busy: boolean;
   /** Parent's backend call wrapper (busy state, translated errors). */
   declare run: <T>(fn: () => Promise<T>) => Promise<T | undefined>;
@@ -102,7 +105,7 @@ export class HomeInventoryBookingForm extends LitElement {
       this.f = {
         ...blankForm(),
         location_id: this.at ?? null,
-        expires_on: this.prefill() ? this.proposal() : "",
+        expires_on: this.scanned ?? (this.prefill() ? this.proposal() : ""),
       };
       this.initial = JSON.stringify(this.f);
       this.ai = { kind: "none" };
@@ -122,7 +125,7 @@ export class HomeInventoryBookingForm extends LitElement {
           (c) => {
             const fresh = !this.dirty();
             this.labels = c;
-            if (fresh && c.prefill_expiry) {
+            if (fresh && c.prefill_expiry && !this.scanned) {
               this.f = { ...this.f, expires_on: this.proposal() };
               this.initial = JSON.stringify(this.f);
             }
@@ -144,7 +147,7 @@ export class HomeInventoryBookingForm extends LitElement {
   private setFields(patch: Partial<Product>) {
     const before = this.proposal();
     this.draft = { ...this.draft!, ...patch };
-    if (this.prefill() && this.f.expires_on === before)
+    if (this.prefill() && !this.scanned && this.f.expires_on === before)
       this.f = { ...this.f, expires_on: this.proposal() };
   }
 

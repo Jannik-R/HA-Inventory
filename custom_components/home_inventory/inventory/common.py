@@ -90,6 +90,12 @@ def _exists(conn: sqlite3.Connection, table: str, row_id: int | None) -> None:
         raise InventoryError("not_found")
 
 
+def from_pzn(code: str) -> str:
+    """A PZN barcode ("-" + 8 digits) -> the 8 digits, as stored in `ean`; else unchanged."""
+    code = code.strip()
+    return code[1:] if re.fullmatch(r"-[0-9]{8}", code) else code
+
+
 def check_ean(ean: object) -> str | None:
     """None / blank -> no EAN; otherwise 8 to 14 ASCII digits."""
     if ean is None or (isinstance(ean, str) and not ean.strip()):

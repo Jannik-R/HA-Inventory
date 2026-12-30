@@ -7,7 +7,7 @@ from datetime import date, timedelta
 
 from .booking import book_in, book_out
 from .canning import save_canning
-from .common import InventoryError, id_by_name
+from .common import InventoryError, from_pzn, id_by_name
 from .frozen import freeze, is_freezer, thaw
 from .inherit import effective
 from .labels import _label_batch, book_out_code, open_code
@@ -21,7 +21,7 @@ from .shopping_recipes import set_shopping_recipe
 def _product(conn: sqlite3.Connection, ean: str, brand: str | None = None) -> dict:
     """Local product by EAN, else by name (+ brand; voice, AI); unknown ones are created in the
     panel (category needs a human)."""
-    if product := find_ean(conn, ean.strip()):
+    if product := find_ean(conn, from_pzn(ean)):
         return product
     if (product := product_by_name(conn, ean, brand)) is None:
         raise InventoryError("product_unknown", code=ean.strip())
